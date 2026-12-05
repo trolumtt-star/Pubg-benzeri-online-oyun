@@ -5,15 +5,21 @@ Tarayıcıda oynanan 3D battle royale: 100 kişilik ada, botlar, mavi alan, sezo
 ## Klasörler
 
 - `public/` — yayınlanan oyun (`index.html` ve ileride `assets/`)
+- `server.js` — oyunu yayınlayan ve arkadaş odalarını yöneten sunucu (WebSocket, `/ws`)
 - `render.yaml` — Render ayarları
 
-## Render'da yayınlama
+## Render'da yayınlama (Web Service)
 
-1. render.com → **New → Static Site** → bu depoyu seç.
-2. **Branch:** `main`
-3. **Build Command:** `echo "derleme gerekmiyor"`
-4. **Publish Directory:** `public`
-5. **Create Static Site**. Her `git push` sonrası site kendini günceller.
+Oyun ve arkadaş odası sunucusu tek serviste çalışır.
+
+1. render.com → **New → Web Service** → bu depoyu seç.
+2. **Runtime:** Node · **Branch:** `main`
+3. **Build Command:** `npm install`
+4. **Start Command:** `node server.js`
+5. **Instance Type:** Free
+6. (İsteğe bağlı) **Settings → Health Check Path:** `/healthz`
+
+Ücretsiz planda servis 15 dakika kimse girmezse uyur; ilk girişte açılması yaklaşık 1 dakika sürer.
 
 ## Supabase
 
