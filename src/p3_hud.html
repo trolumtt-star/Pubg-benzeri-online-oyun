@@ -1,0 +1,139 @@
+
+<style>
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;font-weight:600;text-shadow:0 1px 2px #000c}
+#hud .pe{pointer-events:auto}
+#mm{position:absolute;left:calc(10px + var(--safe-l));top:calc(10px + var(--safe-t));width:150px;height:150px;border:2px solid rgba(255,255,255,.35);border-radius:6px;background:#203018}
+#compass{position:absolute;left:50%;top:calc(8px + var(--safe-t));transform:translateX(-50%);width:min(420px,46vw);height:30px;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);mask:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)}
+#compass .strip{position:absolute;top:0;height:30px;white-space:nowrap;font-size:14px}
+#compass .strip span{position:absolute;top:4px;transform:translateX(-50%)}
+#compass .strip span.c{color:var(--acc2);font-size:17px;top:1px}
+#compass::after{content:"";position:absolute;left:50%;bottom:0;border:6px solid transparent;border-bottom-color:#fff;transform:translateX(-50%)}
+#tr{position:absolute;right:calc(10px + var(--safe-r));top:calc(8px + var(--safe-t));display:flex;gap:6px;align-items:flex-start}
+.pill{background:rgba(0,0,0,.45);border-radius:4px;padding:3px 10px;font-size:15px;white-space:nowrap}
+.pill b{color:var(--acc2);font-size:18px}
+#zoneMsg{position:absolute;left:calc(10px + var(--safe-l));top:calc(166px + var(--safe-t));font-size:14px;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:4px;max-width:40vw}
+#feed{position:absolute;left:calc(10px + var(--safe-l));top:calc(196px + var(--safe-t));display:grid;gap:3px;justify-items:start;font-size:13px;max-width:40vw}
+@media (max-height:500px){#mm{width:116px;height:116px}#zoneMsg{top:calc(132px + var(--safe-t));font-size:12px}#feed{top:calc(158px + var(--safe-t));font-size:12px}#gear{display:none!important}#compass{width:34vw}#bot{width:46vw!important}#feed div:nth-child(n+4){display:none}}
+#feed div{background:rgba(0,0,0,.4);padding:2px 8px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#feed .me{color:var(--acc2)}
+#xh{position:absolute;left:50%;top:50%;width:0;height:0}
+#xh i{position:absolute;background:var(--xc,#fff);box-shadow:0 0 2px #000}
+#xh .d{width:4px;height:4px;left:-2px;top:-2px;border-radius:50%}
+#xh .l{width:10px;height:2px;top:-1px}#xh .r{width:10px;height:2px;top:-1px}#xh .u{width:2px;height:10px;left:-1px}#xh .b{width:2px;height:10px;left:-1px}
+#hm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0;transition:opacity .15s}
+#hm.on{opacity:1;transition:none}
+#hm::before,#hm::after{content:"";position:absolute;left:12px;top:0;width:2px;height:26px;background:#fff;transform:rotate(45deg);-webkit-mask:linear-gradient(#000 35%,transparent 35% 65%,#000 65%);mask:linear-gradient(#000 35%,transparent 35% 65%,#000 65%)}
+#hm::after{transform:rotate(-45deg)}#hm.k::before,#hm.k::after{background:var(--bad)}
+#ind{position:absolute;inset:0;width:100%;height:100%}
+#scope{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 0 33vmin,#000 33.4vmin);display:none}
+#scope::before{content:"";position:absolute;left:50%;top:50%;width:66vmin;height:66vmin;transform:translate(-50%,-50%);background:linear-gradient(#000,#000) center/1px 100% no-repeat,linear-gradient(#000,#000) center/100% 1px no-repeat;border-radius:50%;opacity:.75}
+#bot{position:absolute;left:50%;bottom:calc(10px + var(--safe-b));transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:min(520px,60vw)}
+#ws{display:flex;gap:6px;align-items:stretch}
+#ws .q{min-width:0;display:grid;place-items:center;font-weight:700;color:var(--sand);cursor:pointer}
+#ws div{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);border-radius:5px;padding:3px 10px;min-width:96px;text-align:center;font-size:13px;line-height:1.2}
+#ws div.on{border-color:var(--acc2);background:rgba(255,179,71,.16)}
+#ws div b{display:block;font:600 20px/1 Teko,sans-serif}
+#hpw{width:100%;display:grid;gap:3px}
+#hpb{height:10px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.35);border-radius:2px;overflow:hidden;position:relative}
+#hpb i{position:absolute;inset:0;width:100%;background:#eee;transition:width .2s}
+#hpb i.low{background:var(--bad)}
+#bst{height:4px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}#bst i{background:rgba(0,0,0,.4)}#bst i.on{background:var(--acc2)}
+#gear{display:flex;gap:8px;font-size:12px;color:#ddd}
+#prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);background:rgba(0,0,0,.6);border:1px solid var(--line);border-radius:6px;padding:0 16px;min-height:44px;display:flex;align-items:center;font-size:15px}
+#loot{position:absolute;right:calc(130px + var(--safe-r));top:calc(118px + var(--safe-t));width:210px;max-height:46vh;overflow:auto;display:grid;gap:4px}
+#loot button{min-height:40px;font-size:13px;text-align:left;background:rgba(0,0,0,.55);display:flex;gap:8px;align-items:center}
+#loot button i{width:12px;height:12px;border-radius:2px;flex:none}
+#msg{position:absolute;left:50%;top:26%;transform:translateX(-50%);font:600 34px/1 Teko,sans-serif;color:#fff;text-align:center;letter-spacing:.04em;white-space:nowrap}
+#msg small{display:block;font:600 16px Barlow,sans-serif;color:var(--sand)}
+#act{position:absolute;left:50%;top:58%;transform:translateX(-50%);width:200px;text-align:center;font-size:14px}
+#act .xpb{margin-top:4px}
+#planeUI{position:absolute;right:calc(18px + var(--safe-r));bottom:calc(30% + var(--safe-b));display:grid;gap:8px;justify-items:end}
+#planeUI button{min-height:64px;min-width:150px;font:700 28px Teko,sans-serif;background:linear-gradient(180deg,#ffb347,#ff6a2b);color:#fff;border-color:#ffd08a}
+#alt{background:rgba(0,0,0,.5);padding:4px 10px;border-radius:4px;font-size:14px}
+#vehUI{position:absolute;left:50%;top:calc(46px + var(--safe-t));transform:translateX(-50%);font-size:14px}
+</style>
+<div id="hud" class="hide">
+  <canvas id="ind"></canvas>
+  <div id="scope"></div>
+  <canvas id="mm" class="pe" width="150" height="150"></canvas>
+  <div id="zoneMsg"></div>
+  <div id="compass"><div class="strip" id="cstrip"></div></div>
+  <div id="tr"><div class="pill">Hayatta <b id="hAlive">100</b></div><div class="pill">Kill <b id="hKills">0</b></div><button class="pe" id="btnPause" aria-label="Menü" style="min-height:36px;width:40px;padding:0">☰</button></div>
+  <div id="feed"></div>
+  <div id="xh"><i class="d"></i><i class="l"></i><i class="r"></i><i class="u"></i><i class="b"></i></div>
+  <div id="hm"></div>
+  <div id="msg"></div>
+  <div id="act" class="hide"><span id="actT"></span><div class="xpb"><i id="actB" style="width:0"></i></div></div>
+  <div id="prompt" class="pe hide"></div>
+  <div id="loot" class="pe"></div>
+  <div id="vehUI" class="pill hide"></div>
+  <div id="planeUI" class="hide"><div id="alt"></div><button class="pe" id="btnJump">ATLA</button></div>
+  <div id="bot">
+    <div id="ws" class="pe"></div>
+    <div id="hpw"><div id="hpb"><i id="hpi"></i></div><div id="bst"><i></i><i></i><i></i><i></i></div></div>
+    <div id="gear"></div>
+  </div>
+</div>
+
+<style>
+#touch{position:fixed;inset:0;z-index:9;pointer-events:none}
+#touch .tb{pointer-events:auto;position:absolute;border-radius:50%;width:60px;height:60px;min-height:0;padding:0;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);font:600 13px Barlow,sans-serif;display:grid;place-items:center;color:#fff;text-shadow:0 1px 2px #000}
+#touch .tb svg{width:46%;height:46%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000a)}
+#touch .tb small{position:absolute;bottom:13%;font-size:9px;letter-spacing:.04em;opacity:.85}
+#touch .tb{display:grid!important;place-items:center;background:radial-gradient(circle,rgba(20,24,18,.38),rgba(20,24,18,.55))!important;border-color:rgba(255,255,255,.35)!important}
+#touch #tFire{background:radial-gradient(circle,rgba(200,60,40,.35),rgba(120,30,20,.5))!important}
+#touch .tb.on{background:rgba(255,179,71,.4);border-color:var(--acc2)}
+#joy{pointer-events:auto;position:absolute;left:0;bottom:0;width:42%;height:62%}
+#joyB{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);display:none}
+#joyK{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.35)}
+#joyB.sprint{border-color:var(--acc2)}
+#look{pointer-events:auto;position:absolute;right:0;top:0;width:58%;height:100%}
+#tFire{right:calc(36px + var(--safe-r));bottom:calc(56px + var(--safe-b));width:86px!important;height:86px!important;background:rgba(255,80,60,.28)!important}
+#tFire2{left:calc(24px + var(--safe-l));top:58%}
+#tJump{right:calc(48px + var(--safe-r));bottom:calc(160px + var(--safe-b))}
+#tAim{right:calc(136px + var(--safe-r));bottom:calc(150px + var(--safe-b))}
+#tReload{right:calc(210px + var(--safe-r));bottom:calc(104px + var(--safe-b))}
+#tCrouch{right:calc(136px + var(--safe-r));bottom:calc(30px + var(--safe-b))}
+#tProne{right:calc(138px + var(--safe-r));bottom:calc(92px + var(--safe-b));width:56px!important;height:56px!important}
+#tBag{right:calc(14px + var(--safe-r));top:calc(56px + var(--safe-t));width:52px!important;height:52px!important}
+#tView{right:calc(74px + var(--safe-r));top:calc(56px + var(--safe-t));width:52px!important;height:52px!important}
+#tAct{right:36%;top:calc(50% - 30px)}
+</style>
+<div id="touch" class="hide">
+  <div id="joy"><div id="joyB"><div id="joyK"></div></div></div>
+  <div id="look"></div>
+  <button class="tb" id="tFire" aria-label="Ateş">ATEŞ</button>
+  <button class="tb" id="tFire2" aria-label="Ateş sol">ATEŞ</button>
+  <button class="tb" id="tAim" aria-label="Nişan">NİŞAN</button>
+  <button class="tb" id="tJump" aria-label="Zıpla">ZIPLA</button>
+  <button class="tb" id="tCrouch" aria-label="Eğil">EĞİL</button>
+  <button class="tb" id="tProne" aria-label="Yat">YAT</button>
+  <button class="tb" id="tReload" aria-label="Şarjör">ŞARJ.</button>
+  <button class="tb" id="tBag" aria-label="Çanta">ÇANTA</button>
+  <button class="tb" id="tView" aria-label="Kamera">TPP</button>
+  <button class="tb hide" id="tAct" aria-label="Etkileşim">BİN</button>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:25;background:rgba(6,8,5,.86);display:flex;flex-direction:column;padding:calc(12px + var(--safe-t)) calc(14px + var(--safe-r)) calc(12px + var(--safe-b)) calc(14px + var(--safe-l))}
+.ov header{display:flex;align-items:center;gap:10px;margin-bottom:8px}.ov header h2{flex:1;font-size:34px;color:var(--sand)}
+#bigMap{flex:1;width:100%;height:100%;object-fit:contain;touch-action:none}
+.inv{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;overflow:auto;flex:1}
+.inv .col{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;gap:6px;align-content:start}
+.wcard{border:1px solid var(--line);border-radius:6px;padding:8px}
+.wcard b{font:600 22px Teko,sans-serif;color:var(--sand)}.wcard small{display:block;color:var(--mute)}
+.cap{height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}.cap i{display:block;height:100%;background:var(--sand)}
+#endScr{position:fixed;inset:0;z-index:35;display:grid;place-items:center;background:rgba(6,8,5,.78);padding:16px}
+#endScr .card{width:min(520px,100%);text-align:center}
+#endScr h1{font-size:clamp(48px,9vw,84px);color:var(--acc2)}
+#endScr .stats{margin:14px 0}
+#endScr .row{margin-top:10px}
+#pauseOv .card{margin:auto;display:grid;gap:8px}
+#rot{position:fixed;inset:0;z-index:70;background:#0d110b;display:none;place-items:center;text-align:center;padding:30px;font-size:18px}
+#rot h2{font-size:40px;color:var(--sand)}
+</style>
+<div id="mapOv" class="ov hide"><header><h2>Harita</h2><span class="note">Dokun: işaret koy</span><button id="mapClose" style="width:48px;padding:0">✕</button></header><canvas id="bigMap" width="900" height="900"></canvas></div>
+<div id="invOv" class="ov hide"><header><h2>Çanta</h2><button id="invClose" style="width:48px;padding:0">✕</button></header><div class="inv" id="invBody"></div></div>
+<div id="pauseOv" class="ov hide"><div class="card"><h2 style="font-size:40px;color:var(--sand)">Duraklat</h2><button id="pResume" class="primary">Devam et</button><button id="pSettings">Ayarlar</button><button id="pQuit">Maçtan çık</button><p class="note">Bilgisayarda: WASD hareket, fare nişan, Shift koş, C eğil, Z yat, Boşluk zıpla, R şarjör, F al/bin, 1-3 silah, G bomba, H can, Q/E eğil, V kamera, Tab çanta, M harita, B atış modu.</p></div></div>
+<div id="endScr" class="hide"><div class="card"><h1 id="endT">ZAFER!</h1><p id="endS" class="sub"></p><div class="stats" id="endStats"></div><p id="endXp" class="note"></p><div class="row"><button id="endSpec">İzle</button><button id="endLobby" class="primary">Lobiye dön</button></div></div></div>
+<div id="rot"><div><h2>Telefonu yan çevir</h2><p>Maç yatay ekranda oynanır.</p></div></div>

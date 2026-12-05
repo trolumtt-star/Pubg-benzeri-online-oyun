@@ -1,0 +1,92 @@
+
+<style>
+#lobby{position:fixed;inset:0;z-index:20;pointer-events:none;padding:calc(10px + var(--safe-t)) calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 1fr auto;gap:10px}
+#lobby>*{pointer-events:auto}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.who{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px 6px 6px;cursor:pointer;min-height:52px}
+.ava{width:40px;height:40px;border-radius:6px;background:linear-gradient(135deg,var(--sand),#7d6a3e);display:grid;place-items:center;font:700 22px Teko,sans-serif;color:#1a1a12}
+.who b{display:block;font-size:16px;line-height:1.1}.who small{color:var(--mute);font-size:13px}
+.lvl{width:90px;height:4px;background:rgba(255,255,255,.12);border-radius:2px;margin-top:3px}.lvl i{display:block;height:100%;background:var(--acc2);border-radius:2px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:40px;font-weight:700;white-space:nowrap}
+.coin{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a3,#e0a826 60%,#8a6210);box-shadow:0 0 0 1px #00000055}
+.sp{flex:1}
+#offBanner{order:4;font-size:13px;color:#ffd9b8;background:rgba(232,90,28,.18);border:1px solid rgba(255,138,61,.4);border-radius:6px;padding:6px 10px;max-width:420px}
+nav.side{grid-row:2;display:flex;flex-direction:column;gap:8px;align-self:center}
+nav.side button{display:flex;align-items:center;gap:10px;min-width:150px;background:var(--panel);font-size:15px;justify-content:flex-start}
+nav.side svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--sand);stroke-width:2}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc);margin-left:auto}
+.play{grid-column:3;grid-row:2/4;align-self:end;display:grid;gap:8px;width:min(300px,38vw)}
+.mode{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;cursor:pointer;text-align:left;min-height:auto;display:block;width:100%}
+.mode h3{font-size:28px;color:var(--sand)}.mode p{margin:0;color:var(--mute);font-size:14px}
+#btnStart:disabled{filter:grayscale(.7);opacity:.8}
+.roomBtn{min-height:52px;font:700 22px/1 Teko,sans-serif;letter-spacing:.05em;background:rgba(74,163,255,.18);border:1px solid rgba(120,190,255,.55);color:#dceeff}
+#btnStart{min-height:74px;font:700 40px/1 Teko,sans-serif;letter-spacing:.06em;background:linear-gradient(180deg,#ffb347,#ff6a2b 60%,#d8481a);border:2px solid #ffd08a;color:#fff;text-shadow:0 2px 0 #0006;border-radius:8px;box-shadow:0 6px 24px #ff6a2b55}
+.bl{grid-column:1/3;grid-row:3;align-self:end;color:var(--mute);font-size:13px}
+@media (max-width:760px),(max-height:430px){nav.side button span{display:none}nav.side button{min-width:0;width:48px;padding:0;justify-content:center}.dot{position:absolute;margin:0 0 26px 26px}}
+@media (orientation:portrait) and (max-width:700px){#offBanner{flex-basis:100%;max-width:none}#lobby{grid-template-columns:1fr;grid-template-rows:auto 1fr auto auto}nav.side{grid-row:3;flex-direction:row;justify-content:space-between;align-self:auto}nav.side button{flex:1;width:auto}.play{grid-column:1;grid-row:4;width:100%}.bl{display:none}}
+</style>
+<div id="lobby" class="hide">
+  <div class="top">
+    <div class="who" id="whoBtn"><div class="ava" id="ava">?</div><div><b id="pName">Oyuncu</b><small>ID <span id="pId">-</span> · Sv <span id="pLvl">1</span></small><div class="lvl"><i id="pLvlBar" style="width:0"></i></div></div></div>
+    <div class="chip" title="Coin"><span class="coin"></span><span id="pCoins">0</span></div>
+    <div class="sp"></div>
+    <div id="offBanner" class="hide"></div>
+    <button id="btnSettings" style="order:3" aria-label="Ayarlar" style="width:48px;padding:0"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#d9c08a" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
+  </div>
+  <nav class="side">
+    <button data-p="season"><svg viewBox="0 0 24 24"><path d="M4 4h16v6l-8 10-8-10z"/><path d="M8 4v6l4 5 4-5V4"/></svg><span>Sezon Kartı</span><i class="dot hide" id="dotSeason"></i></button>
+    <button data-p="wardrobe"><svg viewBox="0 0 24 24"><path d="M8 3l4 3 4-3 5 4-3 4-2-1v11H8V10l-2 1-3-4z"/></svg><span>Dolap</span></button>
+    <button data-p="friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1-4 4-6 7-6s6 2 7 6"/><path d="M17 7v6M14 10h6"/></svg><span>Arkadaşlar</span><i class="dot hide" id="dotFriends"></i></button>
+    <button data-p="career"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>Kariyer</span></button>
+    <button data-p="admin" id="navAdmin" class="hide"><svg viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg><span>Admin</span></button>
+  </nav>
+  <div class="play">
+    <button id="btnRoom" class="roomBtn">ARKADAŞLA OYNA</button>
+    <button class="mode" id="btnMode"><h3 id="modeName">KLASİK · ADA</h3><p id="modeDesc">100 oyuncu · karışık botlar · TPP</p></button>
+    <button id="btnStart">BAŞLAT</button>
+  </div>
+  <div class="bl">Karakteri döndürmek için sürükle</div>
+</div>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:30;display:flex;justify-content:flex-end;background:rgba(5,7,4,.55)}
+#sheet .pan{width:min(720px,100%);height:100%;background:#12170f;border-left:1px solid var(--line);display:flex;flex-direction:column;padding:calc(12px + var(--safe-t)) calc(14px + var(--safe-r)) calc(12px + var(--safe-b)) 16px}
+#sheet header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#sheet header h2{font-size:38px;color:var(--sand);flex:1}
+#sheetBody{overflow:auto;flex:1;padding-bottom:20px}
+.sec{margin:14px 0 6px;font:600 22px Teko,sans-serif;color:var(--sand)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.list{display:grid;gap:6px}
+.it{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.it .g{flex:1}.it b{display:block}.it small{color:var(--mute)}
+.it button{min-height:38px;padding:0 10px;font-size:14px}
+.empty{color:var(--mute);padding:14px;border:1px dashed var(--line);border-radius:8px;text-align:center}
+.r-common{--rc:#9aa58a}.r-rare{--rc:#4aa3ff}.r-epic{--rc:#b277ff}.r-legendary{--rc:#ffb347}.r-mythic{--rc:#ff4d6d}
+.sw{width:42px;height:42px;border-radius:6px;flex:none;border:2px solid var(--rc,#666);background:var(--sc,#333);position:relative}
+.pass{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 0 10px}
+.tier{flex:none;width:118px;scroll-snap-align:start;display:grid;gap:6px}
+.tier .n{text-align:center;font:600 22px Teko,sans-serif;color:var(--mute)}
+.tier.cur .n{color:var(--acc2)}
+.rw{min-height:118px;border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;background:rgba(255,255,255,.03);font-size:13px}
+.rw.prem{background:linear-gradient(180deg,rgba(255,179,71,.12),rgba(255,106,43,.06));border-color:rgba(255,179,71,.35)}
+.rw.none{opacity:.35}
+.rw button{min-height:34px;font-size:13px;margin-top:auto}
+.xpb{height:10px;background:rgba(255,255,255,.1);border-radius:5px;overflow:hidden}.xpb i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.stat{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:10px}
+.stat b{display:block;font:600 34px/1 Teko,sans-serif;color:var(--sand)}.stat small{color:var(--mute)}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{flex:1;min-height:40px;font-size:14px;padding:0 8px}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.set label{font-size:15px}.set output{color:var(--acc2);font-weight:700;margin-left:6px}
+input[type=range]{padding:0;min-height:36px;background:none;border:0;accent-color:var(--acc)}
+input[type=checkbox]{width:26px;min-height:26px;height:26px;accent-color:var(--acc);justify-self:start}
+</style>
+<div id="sheet" class="hide"><div class="pan"><header><h2 id="sheetTitle"></h2><button id="sheetClose" aria-label="Kapat" style="width:48px;padding:0;font-size:22px">✕</button></header><div id="sheetBody"></div></div></div>
+
+<style>
+#toast{position:fixed;left:50%;top:calc(14px + var(--safe-t));transform:translateX(-50%);z-index:60;display:grid;gap:6px;pointer-events:none;width:min(480px,90vw)}
+#toast div{background:rgba(12,15,10,.92);border:1px solid var(--line);border-left:4px solid var(--acc2);padding:10px 14px;border-radius:6px;font-size:15px}
+#toast div.bad{border-left-color:var(--bad)}#toast div.good{border-left-color:var(--good)}
+</style>
+<div id="toast"></div>

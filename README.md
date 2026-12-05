@@ -4,7 +4,9 @@ Tarayıcıda oynanan 3D battle royale: 100 kişilik ada, botlar, mavi alan, sezo
 
 ## Klasörler
 
-- `public/` — yayınlanan oyun (`index.html` ve ileride `assets/`)
+- `public/` — yayınlanan oyun: `index.html`, `js/game.js` (derlenmiş), `lib/` (three.js), `assets/` (model ve dokular)
+- `src/` — oyunun kaynak kodu (parçalar halinde). Değiştirdikten sonra `python3 tools/build.py` çalıştır.
+- `CREDITS.md` — kullanılan dış kaynaklar ve lisansları
 - `server.js` — oyunu yayınlayan ve arkadaş odalarını yöneten sunucu (WebSocket, `/ws`)
 - `render.yaml` — Render ayarları
 
@@ -27,6 +29,12 @@ Hesap, coin, arkadaşlık, sezon kartı ve admin paneli Supabase'e bağlıdır.
 Render adresin belli olunca Supabase panelinde **Authentication → URL Configuration**
 kısmına **Site URL** olarak `https://SENIN-SITEN.onrender.com` yaz ve aynı adresi
 **Redirect URLs** listesine ekle.
+
+## Arkadaşla oynama
+
+Lobide **ARKADAŞLA OYNA** → **Oda kur**. Çıkan 5 harfli kodu arkadaşlarına gönder; onlar aynı ekrandan
+**Odaya katıl** der. En fazla 4 kişi; kalan yerleri botlar doldurur. Botları, mavi alanı ve hava ikmalini
+odayı kuran oyuncunun cihazı yönetir, bu yüzden odayı kuran maç bitene kadar oyunda kalmalı.
 
 ## Kontroller (bilgisayar)
 

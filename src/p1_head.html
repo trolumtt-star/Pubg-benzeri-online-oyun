@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Son Bölge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sert, askeri, hızlı — bir savaş oyununun kendi lobisi
+   IDEA: sahada kullanılan askeri teçhizat kutusu ve harita masası
+   PICTURE: lobide dönen 3D asker, oyunda canlı 3D ada
+   COLOUR and TYPE: zeytin yeşili zemin, kum rengi destek, keskin sinyal turuncusu; Teko başlık + Barlow metin
+   LAYOUT: tam ekran oyun; kenarlarda paneller, ortada karakter, sağ altta büyük BAŞLAT */
+:root{color-scheme:dark;--bg:#151a12;--panel:rgba(20,26,17,.86);--line:rgba(217,192,138,.22);--ink:#f1ead8;--mute:#a9a48f;--sand:#d9c08a;--acc:#ff6a2b;--acc2:#ffb347;--good:#7fd36b;--bad:#ff4d4d;--blue:#4aa3ff;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+h1,h2,h3,.tk{font-family:Teko,Barlow,sans-serif;font-weight:600;letter-spacing:.02em;line-height:1.05;margin:0}
+button{font:600 15px Barlow,sans-serif;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input,select{font:16px Barlow,sans-serif;color:var(--ink);background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 12px;width:100%}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<style>
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a3322,#0d110b 70%);z-index:50}
+#boot .in{text-align:center;padding:24px}
+#boot h1{font-size:clamp(56px,12vw,110px);color:var(--sand);text-shadow:0 4px 0 #000}
+#boot p{color:var(--mute);margin:6px 0 18px}
+.bar{height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;width:min(320px,70vw);margin:auto}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+</style>
+<div id="boot"><div class="in"><h1>SON BÖLGE</h1><p id="bootMsg">Ada hazırlanıyor…</p><div class="bar"><i id="bootBar"></i></div></div></div>
+
+<style>
+#auth{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,rgba(13,17,11,.55),rgba(13,17,11,.92))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px;width:min(400px,100%);backdrop-filter:blur(8px)}
+#auth h1{font-size:56px;color:var(--sand)}
+#auth .sub{color:var(--mute);margin:0 0 16px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1}
+.tabs button.on,.seg button.on{background:var(--sand);color:#1a1a12;border-color:var(--sand)}
+.fld{display:grid;gap:5px;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.primary{background:linear-gradient(180deg,#ff8a3d,#e85a1c);border-color:#ff9b5a;color:#fff;font-weight:700;width:100%}
+.ghost{background:transparent;width:100%;margin-top:8px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:4px 0}
+</style>
+<div id="auth" class="hide">
+  <div class="card">
+    <h1>SON BÖLGE</h1>
+    <p class="sub">100 kişilik ada. Son kalan kazanır.</p>
+    <div id="authOnline">
+      <div class="tabs"><button id="tabIn" class="on">Giriş yap</button><button id="tabUp">Kayıt ol</button></div>
+      <form id="authForm">
+        <label class="fld hide" id="fUser">Kullanıcı adı<input id="aUser" maxlength="16" autocomplete="username" placeholder="3-16 karakter"></label>
+        <label class="fld">E-posta<input id="aMail" type="email" autocomplete="email" required></label>
+        <label class="fld">Şifre<input id="aPass" type="password" minlength="6" autocomplete="current-password" required></label>
+        <div class="err" id="aErr"></div>
+        <button class="primary" id="aGo" type="submit">Giriş yap</button>
+      </form>
+      <button class="ghost hide" id="aGoogle">Google ile devam et</button>
+    </div>
+    <button class="ghost" id="aGuest">Misafir olarak oyna</button>
+    <p class="note" id="authNote"></p>
+  </div>
+</div>
