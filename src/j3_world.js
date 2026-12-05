@@ -77,6 +77,9 @@ function makeTextures() {
   });
   TEX.blade.wrapS = TEX.blade.wrapT = THREE.ClampToEdgeWrapping;
   TEX.leaves = canvasTex(N, g => { g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, N, N); const R = seeded(7); for (let i = 0; i < 900; i++) { const x = R() * N, y = R() * N, r = 3 + R() * 6, k = 120 + R() * 135; g.fillStyle = `rgb(${k},${k},${k})`; g.save(); g.translate(x, y); g.rotate(R() * 6.28); g.beginPath(); g.ellipse(0, 0, r, r * 0.5, 0, 0, 6.28); g.fill(); g.restore(); } });
+  const c1 = tileNoise(N, 4, 3, 61), c2 = tileNoise(N, 6, 3, 62), c3 = tileNoise(N, 8, 2, 63);
+  TEX.camo = canvasTex(N, fromField(N, c1, (v, i) => { const a = c2[i], b = c3[i]; if (b > 0.62) return [62, 58, 46]; if (a > 0.58) return [110, 96, 64]; if (v > 0.52) return [88, 104, 64]; return [150, 152, 118]; }));
+  TEX.fabric = canvasTex(N, fromField(N, tileNoise(N, 32, 2, 71), (v, i) => { const x = i % N, y = Math.floor(i / N), w = ((x + y) % 4 < 2 ? 8 : -8); const k = 200 + v * 40 + w; return [k, k, k]; }));
   TEX.soft = canvasTex(64, g => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
   TEX.flash = canvasTex(64, g => { g.translate(32, 32); for (let i = 0; i < 6; i++) { g.rotate(Math.PI / 3); const gr = g.createLinearGradient(0, 0, 30, 0); gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(1, 'rgba(255,150,40,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(0, -3); g.lineTo(30, 0); g.lineTo(0, 3); g.fill(); } const gr = g.createRadialGradient(0, 0, 0, 0, 0, 14); gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(1, 'rgba(255,180,60,0)'); g.fillStyle = gr; g.fillRect(-16, -16, 32, 32); });
 }

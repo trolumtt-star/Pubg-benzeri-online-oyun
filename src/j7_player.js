@@ -47,7 +47,7 @@ function bindInput() {
   tap('tView', () => IN.E.add('view')); tap('tAct', () => IN.E.add('use'));
   tap('btnJump', () => IN.E.add('jump')); tap('btnPause', () => IN.E.add('pause'));
   $('mm').addEventListener('pointerdown', e => { e.preventDefault(); IN.E.add('map'); });
-  $('ws').addEventListener('pointerdown', e => { const q = e.target.closest('[data-q]'); if (q) { e.preventDefault(); IN.E.add(q.dataset.q); return; } const d = e.target.closest('[data-s]'); if (!d) return; e.preventDefault(); const s = +d.dataset.s; if (M.me && M.me.inv.cur === s) IN.E.add('mode'); else IN.E.add('s' + s); });
+  $('ws').addEventListener('pointerdown', e => { const q = e.target.closest('[data-q]'); if (q) { e.preventDefault(); quickMenu(q.dataset.q === 'healmenu' ? 'heal' : 'nade'); return; } const d = e.target.closest('[data-s]'); if (!d) return; e.preventDefault(); const s = +d.dataset.s; if (M.me && M.me.inv.cur === s) IN.E.add('mode'); else IN.E.add('s' + s); });
 }
 const ICONS = {
   tFire: '<path d="M9 3h6l1 4v12H8V7z"/><path d="M8 11h8M8 15h8"/>', tFire2: '<path d="M9 3h6l1 4v12H8V7z"/><path d="M8 11h8M8 15h8"/>',
@@ -259,12 +259,15 @@ const HUD = {
   sound(x, z, kind, dn) { if (this.arcs.length < 12) this.arcs.push({ x, z, t: 0.9, col: kind === 'gun' ? '255,170,60' : '255,255,255', a: 0.5 * (1 - dn) + 0.3 }); },
   planeUI(on) { $('planeUI').classList.toggle('hide', !on); },
   loot() {
-    const el = $('loot'), c = M.me; if (!c || !c.alive || c.state !== 'ground' || c.inCar) { el.innerHTML = ''; $('tAct').classList.add('hide'); $('prompt').classList.add('hide'); return; }
+    const el = $('loot'), c = M.me; if (!c || !c.alive || c.state !== 'ground' || c.inCar) { el.innerHTML = ''; el._h = ''; $('tAct').classList.add('hide'); $('prompt').classList.add('hide'); return; }
     let h = '';
+    const rc = k => WEAPONS[k] ? (WEAPONS[k].drop ? '#ffb020' : '#8ab0ff') : (ITEMS[k].lv === 3 || k === 'x8' ? '#b277ff' : ITEMS[k].lv === 2 || k === 'x4' ? '#4aa3ff' : '#8a8a7a');
+    const row = (attr, k, q) => `<button ${attr} style="--rc:${rc(k)}">${icon(k)}<span>${esc(itemName(k))}</span>${q > 1 ? '<em>×' + q + '</em>' : '<em></em>'}</button>`;
     for (const L of nearList) {
-      if (L.box) { h += `<div class="pill" style="font-size:13px">${esc(L.name)}</div>`; L.items.forEach((it, i) => { const n = WEAPONS[it.k] ? WEAPONS[it.k].n : ITEMS[it.k].n; h += `<button data-b="${L.id}" data-i="${i}"><i style="background:${WEAPONS[it.k] ? '#ffb347' : ITEMS[it.k].col}"></i>${esc(n)}${it.qty > 1 ? ' ×' + it.qty : ''}</button>`; }); }
-      else { const n = WEAPONS[L.k] ? WEAPONS[L.k].n : ITEMS[L.k].n; h += `<button data-l="${L.id}"><i style="background:${WEAPONS[L.k] ? '#ffb347' : ITEMS[L.k].col}"></i>${esc(n)}${L.qty > 1 ? ' ×' + L.qty : ''}</button>`; }
+      if (L.box) { h += `<div class="lh">${esc(L.name)}</div>`; L.items.forEach((it, i) => { h += row(`data-b="${L.id}" data-i="${i}"`, it.k, it.qty); }); }
+      else h += row(`data-l="${L.id}"`, L.k, L.qty);
     }
+    if (h) h = (nearList.some(L => !L.box) ? '<div class="lh">Yerdeki eşyalar</div>' : '') + h;
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
     const ta = $('tAct'), pr = $('prompt');
     if (nearCar) { ta.classList.remove('hide'); pr.textContent = isTouch() ? 'Araca bin' : 'F — Araca bin'; pr.classList.remove('hide'); }
@@ -277,10 +280,10 @@ const HUD = {
     const hi = $('hpi'); hi.style.width = Math.max(0, c.hp) + '%'; hi.className = c.hp < 30 ? 'low' : '';
     const bs = $('bst').children; for (let i = 0; i < 4; i++) bs[i].className = c.boost > i * 25 ? 'on' : '';
     let ws = '';
-    c.inv.w.forEach((w, i) => { if (!w) return; const W = WEAPONS[w.key]; ws += `<div data-s="${i}" class="${c.inv.cur === i ? 'on' : ''}"><b>${esc(W.n)}</b>${w.mag}/${c.inv.ammo[W.ammo]}${W.modes.length > 1 ? ' · ' + (w.mode === 'auto' ? 'OTO' : 'TEK') : ''}</div>`; });
-    if (!ws) ws = '<div><b>Yumruk</b>silah yok</div>';
+    c.inv.w.forEach((w, i) => { if (!w) return; const W = WEAPONS[w.key]; ws += `<div data-s="${i}" class="wsl ${c.inv.cur === i ? 'on' : ''} ${i === 2 && c.inv.cur !== 2 ? 'mini' : ''}"><b>${esc(W.n)}</b>${W.modes.length > 1 ? `<i>${w.mode === 'auto' ? 'OTO' : 'TEK'}</i>` : ''}${icon(w.key)}<span>${w.mag}<em>/${c.inv.ammo[W.ammo]}</em></span></div>`; });
+    if (!ws) ws = '<div class="wsl"><b>Silah yok</b><span style="padding:10px 0">Yerden silah al</span></div>';
     const hc = c.inv.it.bandage + c.inv.it.firstaid + c.inv.it.medkit + c.inv.it.energy, nc = c.inv.it.frag + c.inv.it.smoke;
-    ws = `<div class="q" data-q="heal">CAN<br>${hc}</div>` + ws + `<div class="q" data-q="nade">BOMBA<br>${nc}</div>`;
+    ws = `<div class="q" data-q="healmenu">${icon(c.inv.it.firstaid ? 'firstaid' : c.inv.it.medkit ? 'medkit' : c.inv.it.energy && !c.inv.it.bandage ? 'energy' : 'bandage')}<span>${hc}</span></div>` + ws + `<div class="q" data-q="nademenu">${icon(c.inv.it.frag || !c.inv.it.smoke ? 'frag' : 'smoke')}<span>${nc}</span></div>`;
     if ($('ws')._h !== ws) { $('ws').innerHTML = ws; $('ws')._h = ws; }
     $('gear').textContent = `Yelek ${c.inv.vest || '-'} · Kask ${c.inv.helmet || '-'} · Çanta ${c.inv.bag || '-'} · Bandaj ${c.inv.it.bandage} · Kit ${c.inv.it.firstaid + c.inv.it.medkit} · Enerji ${c.inv.it.energy} · Bomba ${c.inv.it.frag}/${c.inv.it.smoke}`;
     const a = $('act'); if (c.reloadT > 0 || c.healT > 0) { a.classList.remove('hide'); const W = curWeapon(c); $('actT').textContent = c.healT > 0 ? ITEMS[c.healK].n + ' kullanılıyor' : 'Şarjör değiştiriliyor'; $('actB').style.width = (c.healT > 0 ? (1 - c.healT / c.healTot) : (1 - c.reloadT / (W ? WEAPONS[W.key].rel : 1))) * 100 + '%'; } else a.classList.add('hide');
@@ -341,27 +344,65 @@ function drawBigMap() {
   if (M.marker) { const [x, y] = tp(M.marker.x, M.marker.z); g.fillStyle = '#ffd400'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); }
   const c = M.me; if (c) { const [x, y] = tp(c.x, c.z); g.fillStyle = '#ffb347'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); }
 }
+let invSel = null;
 function openInv() {
   const c = M.me; if (!c) return; $('invOv').classList.remove('hide');
-  const wcards = c.inv.w.map((w, i) => {
-    if (!w) return `<div class="wcard"><small>${i === 2 ? 'Tabanca yuvası' : 'Ana silah ' + (i + 1)}</small><span class="note">Boş</span></div>`;
-    const W = WEAPONS[w.key], at = [w.att.scope && ITEMS[w.att.scope].n, w.att.ext && 'Uzatılmış şarjör', w.att.sup && 'Susturucu', w.att.grip && 'Kabza'].filter(Boolean).join(', ') || 'eklenti yok';
-    return `<div class="wcard"><b>${esc(W.n)}</b><small>${AMMO_N[W.ammo]} · ${w.mag}/${magCap(w)} · ${esc(at)}</small><div class="row" style="margin-top:6px"><button data-eq="${i}">Kuşan</button><button data-dw="${i}">Bırak</button></div></div>`;
-  }).join('');
+  const rc = k => WEAPONS[k] ? (WEAPONS[k].drop ? '#ffb020' : '#8ab0ff') : (ITEMS[k].lv === 3 ? '#b277ff' : ITEMS[k].lv === 2 ? '#4aa3ff' : '#8a8a7a');
+  // yakındakiler
+  let near = '';
+  for (const L of lootNear(c.x, c.z, 2.6)) {
+    if (L.box) { near += `<div class="lh" style="margin:6px 0 4px;color:var(--sand)">${esc(L.name)}</div>`; L.items.forEach((it, i) => near += `<button class="irow" style="--rc:${rc(it.k)}" data-b="${L.id}" data-i="${i}">${icon(it.k)}<span>${esc(itemName(it.k))}</span><small>${it.qty > 1 ? '×' + it.qty : ''}</small></button>`); }
+    else near += `<button class="irow" style="--rc:${rc(L.k)}" data-l="${L.id}">${icon(L.k)}<span>${esc(itemName(L.k))}</span><small>${L.qty > 1 ? '×' + L.qty : ''}</small></button>`;
+  }
+  if (!near) near = '<div class="empty">Yakında eşya yok</div>';
+  // teçhizat + çanta
+  const gs = (k, lv, label) => `<div class="gslot ${lv ? 'on' : ''}">${lv ? icon(k + lv) : '<div style="height:58px;display:grid;place-items:center;opacity:.5">—</div>'}<span>${label}${lv ? ' Sv.' + lv : ''}</span>${lv ? `<small style="color:var(--mute)">${k === 'bag' ? '+' + (BAGCAP[lv] - BAGCAP[0]) + ' kapasite' : '%' + Math.round(ARMOR[lv] * 100) + ' koruma'}</small>` : ''}</div>`;
   const items = [];
   for (const a in c.inv.ammo) if (c.inv.ammo[a]) items.push(['a' + a, c.inv.ammo[a]]);
   for (const k in c.inv.it) if (c.inv.it[k]) items.push([k, c.inv.it[k]]);
-  const il = items.map(([k, n]) => `<div class="it"><div class="sw" style="--sc:${ITEMS[k].col};width:28px;height:28px"></div><div class="g"><b>${esc(ITEMS[k].n)}</b><small>×${n}</small></div>${ITEMS[k].cat === 'heal' ? `<button data-use="${k}">Kullan</button>` : ''}<button data-dr="${k}">Bırak</button></div>`).join('') || '<div class="empty">Çanta boş</div>';
+  if (invSel && !items.some(i => i[0] === invSel)) invSel = null;
+  const tiles = items.map(([k, n]) => `<div class="tile ${invSel === k ? 'sel' : ''}" data-t="${k}">${icon(k)}<b>${n}</b>${esc(ITEMS[k].n)}</div>`).join('') || '<div class="empty" style="grid-column:1/-1">Çanta boş</div>';
+  const act = invSel ? `<div class="tact">${ITEMS[invSel].cat === 'heal' ? `<button class="primary" data-use="${invSel}">Kullan</button>` : ITEMS[invSel].cat === 'throw' ? `<button class="primary" data-thr="${invSel}">Fırlat</button>` : ''}<button data-dr="${invSel}">Yere bırak</button></div>` : '';
   const wgt = invWeight(c), cap = invCap(c);
-  $('invBody').innerHTML = `<div class="col"><div class="sec">Silahlar</div>${wcards}</div><div class="col"><div class="sec">Teçhizat</div><div class="it"><div class="g"><b>Yelek</b><small>${c.inv.vest ? 'Seviye ' + c.inv.vest + ' · %' + ARMOR[c.inv.vest] * 100 + ' koruma' : 'yok'}</small></div></div><div class="it"><div class="g"><b>Kask</b><small>${c.inv.helmet ? 'Seviye ' + c.inv.helmet + ' · %' + ARMOR[c.inv.helmet] * 100 + ' koruma' : 'yok'}</small></div></div><div class="it"><div class="g"><b>Çanta</b><small>${c.inv.bag ? 'Seviye ' + c.inv.bag : 'yok'} · ${Math.round(wgt)}/${cap}</small></div></div><div class="cap"><i style="width:${Math.min(100, wgt / cap * 100)}%"></i></div></div><div class="col"><div class="sec">Eşyalar</div>${il}</div>`;
+  // silahlar
+  const ATT = [['scope', 'Dürbün'], ['ext', 'Şarjör'], ['sup', 'Namlu'], ['grip', 'Kabza']];
+  const wc = c.inv.w.map((w, i) => {
+    if (!w) return `<div class="wcard"><div class="wt"><div style="width:130px;height:54px;display:grid;place-items:center;opacity:.4">—</div><div><b>${i === 2 ? 'Tabanca' : 'Silah ' + (i + 1)}</b><small>Boş yuva</small></div></div></div>`;
+    const W = WEAPONS[w.key];
+    const atts = ATT.map(([a, n]) => { const has = a === 'scope' ? w.att.scope : w.att[a] ? a : null; return `<button class="att ${has ? 'on' : ''}" ${has ? `data-det="${i}:${a}"` : ''} title="${n}">${has ? icon(has) : n}</button>`; }).join('');
+    return `<div class="wcard ${c.inv.cur === i ? 'on' : ''}"><div class="wt">${icon(w.key)}<div><b>${esc(W.n)}</b><small>${AMMO_N[W.ammo]} · ${w.mag}/${magCap(w)} · yedek ${c.inv.ammo[W.ammo]}</small></div></div><div class="atts">${atts}</div><div class="wbtn"><button data-eq="${i}">${c.inv.cur === i ? 'Elinde' : 'Eline al'}</button><button data-dw="${i}">Yere bırak</button></div></div>`;
+  }).join('');
+  $('invBody').innerHTML = `<section><h4>Yakındakiler</h4>${near}</section>
+    <section><h4>Teçhizat</h4><div class="gear3">${gs('helm', c.inv.helmet, 'Kask')}${gs('vest', c.inv.vest, 'Yelek')}${gs('bag', c.inv.bag, 'Çanta')}</div>
+      <div class="capb"><span>Çanta</span><div class="cap"><i style="width:${Math.min(100, wgt / cap * 100)}%"></i></div><span>${Math.round(wgt)}/${cap}</span></div>
+      <div class="bagg">${tiles}</div>${act}</section>
+    <section><h4>Silahlar</h4>${wc}</section>`;
 }
 $('invBody').addEventListener('click', e => {
-  const c = M.me, b = e.target.closest('button'); if (!b || !c) return; const d = b.dataset;
+  const c = M.me; if (!c) return; const t = e.target.closest('[data-t]'); if (t) { invSel = invSel === t.dataset.t ? null : t.dataset.t; openInv(); return; }
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.l) { const L = M.loot.get(d.l); if (L) { const r = takeItem(c, L, true); if (r === true) removeLoot(L); else if (r === 'part') lootTaken(L); if (r !== true && r !== 'part') toast(r, 'bad'); else SFX.click(); } }
+  if (d.b) { const B = M.loot.get(d.b); if (B) { const r = takeFromBox(c, B, +d.i, true); if (r !== true && r !== 'part') toast(r, 'bad'); else SFX.click(); } }
   if (d.eq) { c.inv.cur = +d.eq; setGear(c); }
   if (d.dw) { const w = c.inv.w[+d.dw]; dropLoot(c, w.key, 1, w); c.inv.w[+d.dw] = null; if (c.inv.cur === +d.dw) c.inv.cur = c.inv.w.findIndex(x => x); setGear(c); }
+  if (d.det) { const [i, a] = d.det.split(':'), w = c.inv.w[+i]; if (w) { if (a === 'scope') { dropLoot(c, w.att.scope, 1); w.att.scope = null; } else { if (a === 'ext' && w.mag > WEAPONS[w.key].mag) { const ex = w.mag - WEAPONS[w.key].mag; w.mag -= ex; c.inv.ammo[WEAPONS[w.key].ammo] += ex; } w.att[a] = false; dropLoot(c, a, 1); } setGear(c); } }
   if (d.use) { $('invOv').classList.add('hide'); if (!startHeal(c, d.use)) toast('Şu an kullanılamaz'); return; }
-  if (d.dr) { const k = d.dr; if (k[0] === 'a' && ITEMS[k].ammo) { dropLoot(c, k, c.inv.ammo[ITEMS[k].ammo]); c.inv.ammo[ITEMS[k].ammo] = 0; } else { dropLoot(c, k, c.inv.it[k]); c.inv.it[k] = 0; } }
-  openInv();
+  if (d.thr) { $('invOv').classList.add('hide'); throwNade(c, d.thr, c.yaw, c.pitch); return; }
+  if (d.dr) { const k = d.dr; if (ITEMS[k].ammo) { dropLoot(c, k, c.inv.ammo[ITEMS[k].ammo]); c.inv.ammo[ITEMS[k].ammo] = 0; } else { dropLoot(c, k, c.inv.it[k]); c.inv.it[k] = 0; } invSel = null; }
+  nearT = 0; openInv();
+});
+function quickMenu(kind) {
+  const q = $('quick'), c = M.me; if (!c) return;
+  if (!q.classList.contains('hide') && q.dataset.k === kind) { q.classList.add('hide'); return; }
+  const keys = kind === 'heal' ? ['bandage', 'firstaid', 'medkit', 'energy'] : ['frag', 'smoke'];
+  const have = keys.filter(k => c.inv.it[k] > 0);
+  if (!have.length) { toast(kind === 'heal' ? 'İyileştirme eşyan yok' : 'Bomban yok'); q.classList.add('hide'); return; }
+  q.dataset.k = kind; q.innerHTML = have.map(k => `<button data-qk="${k}">${icon(k)}<span>${esc(ITEMS[k].n)} ×${c.inv.it[k]}</span></button>`).join(''); q.classList.remove('hide');
+}
+$('quick').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-qk]'), c = M.me; if (!b || !c) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.qk; $('quick').classList.add('hide');
+  if (ITEMS[k].cat === 'heal') { if (!startHeal(c, k)) toast(c.hp >= (ITEMS[k].to || 101) ? 'Canın zaten yeterli' : 'Şu an kullanılamaz'); }
+  else throwNade(c, k, c.yaw, c.pitch);
 });
 $('loot').addEventListener('pointerdown', e => {
   const b = e.target.closest('button'), c = M.me; if (!b || !c) return; e.preventDefault(); e.stopPropagation();
@@ -378,7 +419,7 @@ $('bigMap').addEventListener('pointerdown', e => { const r = e.target.getBoundin
 // ================== MAÇ BAŞLAT / BİTİR ==================
 function myLook() {
   const c = M.cosm, outfit = c.outfit || {};
-  return { top: outfit.top || '#5b6b45', bot: outfit.bot || '#3c4430', acc: outfit.acc, skin: '#c99a74', cap: c.cap, bag: c.bag, bagAlways: !!c.bag, gunTint: c.gun, sniperTint: c.sniper };
+  return { top: outfit.top || '#e8e4da', bot: outfit.bot || '#3d4d6a', camo: outfit.camo != null ? outfit.camo : false, acc: outfit.acc, skin: '#c99a74', cap: c.cap, bag: c.bag, bagAlways: !!c.bag, gunTint: c.gun, sniperTint: c.sniper };
 }
 function buildSetup() {
   const players = NET.inRoom ? NET.players.map(p => { const mt = NET.meta[p.id] || {}; return { pid: p.id, name: mt.name || p.name, look: mt.look || { top: '#5b6b45', bot: '#3c4430', skin: '#c99a74' } }; }) : [{ pid: 0, name: API.me.username, look: myLook() }];

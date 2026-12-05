@@ -161,7 +161,7 @@ const LOOT = {
 const wpick = (list, rng) => { let s = 0; for (const e of list) s += e[1]; let r = (rng || Math.random)() * s; for (const e of list) { r -= e[1]; if (r <= 0) return e[0]; } return list[0][0]; };
 
 const COSMETIC = {
-  outfit_desert_camo: { top: '#c8b27a', bot: '#a8915e' }, outfit_urban_ops: { top: '#50555e', bot: '#2c3036' },
+  outfit_desert_camo: { top: '#e0c890', bot: '#d0b080', camo: true }, outfit_urban_ops: { top: '#50555e', bot: '#2c3036', camo: false },
   outfit_night_hunter: { top: '#1f2433', bot: '#151926', acc: '#c0302a' }, outfit_golden_ghost: { top: '#d4a637', bot: '#7d5e1a', acc: '#fff2c0' },
   helmet_tactical_red: { cap: '#a83228' }, skin_ar_tiger: { gun: '#c86a1e' }, skin_sniper_frost: { gun: '#9fd4ff' },
   para_flame: { chute: '#ff5a1f' }, bag_jungle: { bag: '#3f6b2e' }, frame_season1: { frame: '#ffb347' }, emote_salute: {}

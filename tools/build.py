@@ -23,7 +23,7 @@ import('./js/game.js?v=%s').catch(e => { document.getElementById('bootMsg').text
 ''' % ver
 code = '\n'.join(open(os.path.join(SRC, f), encoding='utf-8').read() for f in JS if os.path.exists(os.path.join(SRC, f)))
 code += '''
-if (location.search.indexOf('debug') >= 0) window.__dbg = { M, gameTick, API, S, startMatch, leaveMatch, takeItem, newW, IN, BUILD, WALLS, OBST, groundH, floorAt, openSheet, closeSheet, endMatch, HUD, PANELS, playerUpd, segWorld, collide, curWeapon, TOWNS, damage, SOLD, NET: typeof NET !== 'undefined' ? NET : null, get camera() { return camera; }, get renderer() { return renderer; }, get scene() { return scene; } };
+if (location.search.indexOf('debug') >= 0) window.__dbg = { ICON, ASSETS, get lobbySold() { return lobbySold; }, M, gameTick, API, S, startMatch, leaveMatch, takeItem, newW, IN, BUILD, WALLS, OBST, groundH, floorAt, openSheet, closeSheet, endMatch, HUD, PANELS, playerUpd, segWorld, collide, curWeapon, TOWNS, damage, SOLD, NET: typeof NET !== 'undefined' ? NET : null, get camera() { return camera; }, get renderer() { return renderer; }, get scene() { return scene; } };
 '''
 os.makedirs(os.path.join(PUB, 'js'), exist_ok=True)
 open(os.path.join(PUB, 'index.html'), 'w', encoding='utf-8').write(html)

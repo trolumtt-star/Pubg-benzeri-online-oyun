@@ -30,8 +30,15 @@ function refreshLobbyChar() {
   else { if (lobbyChar && lobbyChar.model) lobbyScene.remove(lobbyChar.model.G); c.model = makeChar(look); c.model.G.visible = true; lobbyScene.add(c.model.G); }
   lobbyChar = c;
 }
+const MATES = [];
+function updLobbyMates(dt) {
+  const others = NET.inRoom ? NET.players.filter(p => p.id !== NET.id).slice(0, 3) : [];
+  while (MATES.length < others.length && ASSETS.soldier) { const s = makeSoldier(); lobbyScene.add(s.root); const c = { inv: newInv(), x: 0, y: 0, z: 0, yaw: 0, alive: true, state: 'ground', stance: 0, pitch: 0, moveSpeed: 0 }; c.inv.w[0] = newW('ak', true); c.inv.cur = 0; MATES.push({ s, c }); }
+  const spots = [[1.25, -0.7, -0.35], [-1.3, -0.8, 0.35], [2.3, -1.7, -0.5]];
+  MATES.forEach((m, i) => { const p = others[i]; m.s.root.visible = !!p; if (!p) return; const mt = NET.meta[p.id] || {}; const c = m.c; c.look = mt.look || { top: '#6b7350', bot: '#3c4430' }; c.id = p.id; [c.x, c.z, c.yaw] = spots[i]; poseSoldier(m.s, c, dt); });
+}
 function lobbyTick(dt) {
-  if (!lobbyChar) return; const c = lobbyChar;
+  if (!lobbyChar) return; const c = lobbyChar; updLobbyMates(dt);
   c.yaw = lobbyRot + Math.sin(performance.now() / 2600) * 0.15; if (c.emote > 0) c.emote -= dt;
   if (lobbySold) poseSoldier(lobbySold, c, dt); else animLite(c);
   const portrait = innerHeight > innerWidth;
@@ -55,8 +62,8 @@ async function showLobby() {
   const a = xpForLevel(me.level), b = xpForLevel(me.level + 1); $('pLvlBar').style.width = clamp((me.xp - a) / (b - a) * 100, 0, 100) + '%';
   $('navAdmin').classList.toggle('hide', !me.admin);
   const ob = $('offBanner');
-  if (API.mode !== 'online') { ob.textContent = 'Çevrimdışı mod: ilerleme bu cihazda saklanır. Hesap, arkadaş ve admin özellikleri yayınlanmış sitede çalışır.'; ob.classList.remove('hide'); }
-  else if (!API.online) { ob.textContent = 'Misafir modundasın. İlerlemeni kaydetmek için hesap aç.'; ob.classList.remove('hide'); }
+  if (API.mode !== 'online') { ob.textContent = 'Çevrimdışı'; ob.title = 'İlerleme bu cihazda saklanır. Hesap, arkadaş ve admin özellikleri sitede çalışır.'; ob.classList.remove('hide'); }
+  else if (!API.online) { ob.textContent = 'Misafir'; ob.title = 'İlerlemeni kaydetmek için hesap aç.'; ob.classList.remove('hide'); }
   else ob.classList.add('hide');
   await loadCosmetics(); $('ava').style.boxShadow = M.cosm.frame ? '0 0 0 2px ' + M.cosm.frame : '';
   refreshLobbyChar(); modeText(); refreshRoomUI();
@@ -73,7 +80,7 @@ $('btnRoom').onclick = () => openSheet('room');
 $('btnMode').onclick = () => openSheet('mode');
 $('btnSettings').onclick = () => openSheet('settings');
 $('whoBtn').onclick = () => openSheet('profile');
-document.querySelectorAll('nav.side button').forEach(b => b.onclick = () => openSheet(b.dataset.p));
+document.querySelectorAll('nav.lbar button').forEach(b => b.onclick = () => openSheet(b.dataset.p));
 $('sheetClose').onclick = closeSheet;
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 function closeSheet() { $('sheet').classList.add('hide'); if (!M.on) showLobby(); modeText(); }
@@ -247,7 +254,7 @@ function frame(now) {
 }
 function loadAssets(step) {
   const gl = new THREE.GLTFLoader(), tl = new THREE.TextureLoader();
-  const p1 = new Promise(r => gl.load('assets/models/soldier.glb', g => { ASSETS.soldier = g; r(); }, ev => { if (ev.total) step(15 + ev.loaded / ev.total * 20, 'Asker modeli yükleniyor… ' + Math.round(ev.loaded / ev.total * 100) + '%'); }, e => { console.warn('model', e); r(); }));
+  const p1 = new Promise(r => gl.load('assets/models/human.glb', g => { ASSETS.soldier = g; r(); }, ev => { if (ev.total) step(15 + ev.loaded / ev.total * 20, 'Karakter modeli yükleniyor… ' + Math.round(ev.loaded / ev.total * 100) + '%'); }, e => { console.warn('model', e); r(); }));
   const p2 = new Promise(r => tl.load('assets/textures/grass.jpg', t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; TEX.grass = t; r(); }, undefined, () => r()));
   return Promise.all([p1, p2]).then(() => { try { initSoldierAsset(); } catch (e) { console.warn(e); ASSETS.soldier = null; } });
 }
@@ -258,6 +265,7 @@ async function boot() {
   await step(15, 'Modeller yükleniyor…'); await loadAssets(step);
   await step(40, 'Ada oluşturuluyor…'); genLayout();
   await step(60, 'Binalar, ağaçlar ve çimenler yerleştiriliyor…'); buildWorld();
+  await step(72, 'Eşya görselleri hazırlanıyor…'); try { makeIcons(); } catch (e) { console.warn(e); }
   await step(80, 'Lobi hazırlanıyor…'); buildLobbyScene(); bindInput();
   await step(90, 'Sunucuya bağlanılıyor…'); await API.init();
   await step(100, 'Hazır');

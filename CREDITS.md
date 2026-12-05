@@ -8,10 +8,14 @@
 - Oyunun kendi kodu (`src/`, `server.js`) bu depoya aittir.
 
 ## 3D modeller
-- `public/assets/models/soldier.glb` — three.js örnek modellerinden "Soldier".
-  Model Mixamo (Adobe) kaynaklıdır ve Adobe/Mixamo kullanım koşullarına tabidir.
-  Oyunu ticari olarak dünyaya açmadan önce CC0 lisanslı bir karakterle (ör. Quaternius) değiştirilmesi önerilir.
-- Silahlar, evler, araçlar, ağaçlar, kayalar, aksesuarlar: oyun kodu içinde prosedürel olarak üretilir (bu depoya ait).
+- `public/assets/models/human.glb` — karakter modeli: three.js örneklerindeki Ready Player Me avatarı
+  (`readyplayer.me.glb`). Ready Player Me avatarları **Creative Commons 4.0 (ticari olmayan kullanım)** lisanslıdır.
+  Arkadaşlarla oynamak için uygundur; oyun ticari olarak açılmadan önce CC0 bir karakterle değiştirilmelidir.
+  Kıyafet dokuları ve renkleri oyun içinde değiştirilir, şapka gizlenir, saç eklenir.
+- Karakter animasyonları (bekleme, yürüme, koşma): three.js örneklerindeki "Soldier" modelinden aktarıldı;
+  bu animasyonlar Mixamo (Adobe) kaynaklıdır ve Adobe/Mixamo kullanım koşullarına tabidir.
+- Silahlar, eşyalar, evler, araçlar, ağaçlar, kayalar, aksesuarlar: oyun kodu içinde prosedürel olarak üretilir (bu depoya ait).
+- Eşya görselleri (ikonlar) oyun açılırken bu modellerden çizilir.
 
 ## Dokular
 - `public/assets/textures/grass.jpg` — three.js örneklerindeki `grasslight-big.jpg`.

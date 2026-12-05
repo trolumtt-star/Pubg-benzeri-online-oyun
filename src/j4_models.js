@@ -97,20 +97,62 @@ function makeCar(col) {
   const m = new THREE.Mesh(merge(p, 1), stdMat({ vertexColors: true, roughness: 0.35, metalness: 0.5, map: TEX.noise })); m.castShadow = true; return m;
 }
 function makeCrate(col, h = 0.8) { return new THREE.Mesh(merge([P(GEO.box, 0, h / 2, 0, 1.1, h, 0.8, col), P(GEO.box, 0, h, 0, 1.14, 0.06, 0.84, '#3a2a1a'), P(GEO.box, 0, h / 2, 0.41, 0.2, h * 0.9, 0.02, '#3a2a1a'), P(GEO.box, 0, h / 2, -0.41, 0.2, h * 0.9, 0.02, '#3a2a1a')], 2), MATS.vc); }
-const LOOTGEO = {};
+const LOOTGEO = {}, ICON = {};
+const LVLC = ['#000', '#8a8460', '#4a5236', '#26282a'];
+function lootParts(k) {
+  const I = ITEMS[k], p = [], hp = Math.PI / 2, B = (x, y, z, sx, sy, sz, c, rx = 0, ry = 0, rz = 0) => p.push(P(GEO.box, x, y, z, sx, sy, sz, c, rx, ry, rz)), C = (x, y, z, d, h, c, rx = 0, rz = 0) => p.push(P(GEO.cyl, x, y, z, d, h, d, c, rx, 0, rz)), Sp = (x, y, z, sx, sy, sz, c) => p.push(P(GEO.sph, x, y, z, sx, sy, sz, c));
+  const lv = I.lv || 0;
+  switch (I.cat) {
+    case 'ammo': { B(0, 0.07, 0, 0.3, 0.14, 0.2, k === 'a12' ? '#7a2a22' : k === 'a9' ? '#5a5a52' : '#4a5a38'); B(0, 0.075, 0.101, 0.2, 0.06, 0.005, '#d8c890'); const n = k === 'a12' ? 3 : 5; for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const x = -0.11 + i * (0.22 / (n - 1)), z = -0.04 + j * 0.08; C(x, 0.17, z, k === 'a12' ? 0.05 : 0.028, 0.07, k === 'a12' ? '#c03a2a' : '#c8a040'); C(x, 0.215, z, k === 'a12' ? 0.05 : 0.02, 0.025, k === 'a12' ? '#b89040' : '#b08030'); } break; }
+    case 'heal':
+      if (k === 'bandage') { C(0, 0.07, 0, 0.16, 0.12, '#f2efe6', 0, hp); C(0, 0.07, 0, 0.05, 0.125, '#c8c0b0', 0, hp); B(0.03, 0.07, 0.08, 0.06, 0.1, 0.004, '#e8e0d0'); }
+      else if (k === 'firstaid') { B(0, 0.08, 0, 0.34, 0.16, 0.24, '#f4f2ee'); B(0, 0.162, 0, 0.14, 0.005, 0.04, '#d02a2a'); B(0, 0.162, 0, 0.04, 0.005, 0.14, '#d02a2a'); B(0, 0.08, 0.121, 0.1, 0.03, 0.005, '#d02a2a'); B(0, 0.08, 0.121, 0.03, 0.1, 0.005, '#d02a2a'); B(0, 0.17, 0, 0.12, 0.03, 0.03, '#888'); }
+      else if (k === 'medkit') { B(0, 0.11, 0, 0.42, 0.22, 0.28, '#c8401e'); B(0, 0.222, 0, 0.18, 0.005, 0.05, '#fff'); B(0, 0.222, 0, 0.05, 0.005, 0.18, '#fff'); B(0, 0.24, 0, 0.2, 0.04, 0.04, '#333'); B(0, 0.11, 0.141, 0.4, 0.03, 0.005, '#e8e0d0'); }
+      else { C(0, 0.09, 0, 0.1, 0.18, '#1f6fc0'); C(0, 0.185, 0, 0.09, 0.012, '#c8c8c8'); C(0, 0.09, 0, 0.102, 0.06, '#e8e050'); }
+      break;
+    case 'throw':
+      if (k === 'frag') { Sp(0, 0.09, 0, 0.14, 0.16, 0.14, '#3f4a30'); B(0, 0.18, 0, 0.035, 0.05, 0.035, '#777'); B(0.04, 0.15, 0, 0.015, 0.1, 0.03, '#888', 0, 0, 0.25); p.push(P(new THREE.TorusGeometry(0.025, 0.005, 6, 12), -0.03, 0.2, 0, 1, 1, 1, '#aaa', 0, hp)); }
+      else { C(0, 0.09, 0, 0.1, 0.18, '#7a8070'); C(0, 0.185, 0, 0.07, 0.02, '#444'); C(0, 0.09, 0, 0.102, 0.04, '#d8d8d0'); B(0.04, 0.15, 0, 0.015, 0.08, 0.03, '#888'); }
+      break;
+    case 'vest': B(0, 0.05, 0, 0.42, 0.1, 0.5, LVLC[lv]); B(0, 0.11, 0.08, 0.36, 0.04, 0.16, '#2a2a26'); for (const x of [-0.12, 0, 0.12]) B(x, 0.12, 0.12, 0.1, 0.05, 0.11, LVLC[lv]); B(-0.15, 0.06, -0.24, 0.06, 0.08, 0.08, LVLC[lv]); B(0.15, 0.06, -0.24, 0.06, 0.08, 0.08, LVLC[lv]); break;
+    case 'helm': p.push(P(GEO.hemi, 0, 0.02, 0, 0.34, 0.3, 0.38, LVLC[lv])); C(0, 0.025, 0, 0.36, 0.025, LVLC[lv]); if (lv === 3) B(0, 0.1, 0.17, 0.18, 0.08, 0.02, '#1a1a1a'); break;
+    case 'bag': Sp(0, 0.17, 0, 0.36, 0.42, 0.24, LVLC[lv]); Sp(0, 0.12, 0.11, 0.26, 0.18, 0.1, '#2e2e28'); C(0, 0.38, -0.02, 0.1, 0.32, '#6a6048', 0, hp); B(-0.1, 0.18, -0.12, 0.04, 0.3, 0.02, '#222'); B(0.1, 0.18, -0.12, 0.04, 0.3, 0.02, '#222'); break;
+    case 'scope':
+      if (k === 'reddot') { B(0, 0.04, 0, 0.06, 0.05, 0.08, '#1a1a1a'); B(0, 0.065, 0.0, 0.05, 0.05, 0.005, '#3a6a8a'); B(0, 0.015, 0, 0.07, 0.02, 0.1, '#222'); }
+      else { const L = k === 'x2' ? 0.16 : k === 'x4' ? 0.22 : 0.3; C(0, 0.06, 0, 0.05, L, '#141414', hp); C(0, 0.06, L / 2, 0.07, 0.05, '#141414', hp); C(0, 0.06, -L / 2, 0.065, 0.04, '#141414', hp); C(0, 0.06, L / 2 + 0.026, 0.06, 0.004, '#2a5a7a', hp); C(0, 0.1, 0, 0.025, 0.03, '#222'); B(0, 0.02, 0, 0.04, 0.03, L * 0.5, '#222'); }
+      break;
+    default:
+      if (k === 'ext') { B(-0.025, 0.1, 0, 0.045, 0.2, 0.07, '#1c1c1c', 0.15); B(0.025, 0.1, 0, 0.045, 0.2, 0.07, '#1c1c1c', 0.15); B(0, 0.1, 0, 0.1, 0.03, 0.08, '#444', 0.15); }
+      else if (k === 'sup') { C(0, 0.035, 0, 0.06, 0.32, '#151515', hp); C(0, 0.035, 0.16, 0.05, 0.02, '#333', hp); }
+      else { B(0, 0.08, 0, 0.035, 0.14, 0.04, '#1c1c1c'); B(0, 0.16, 0, 0.05, 0.02, 0.08, '#2a2a2a'); }
+  }
+  return p;
+}
 function lootMesh(k) {
   if (WEAPONS[k]) { const m = new THREE.Mesh(gunGeo(k), MATS.gun); m.rotation.set(0, 0, Math.PI / 2); return m; }
-  const I = ITEMS[k];
-  if (!LOOTGEO[k]) {
-    const c = I.col, p = [];
-    if (I.cat === 'ammo') p.push(P(GEO.box, 0, 0.08, 0, 0.26, 0.16, 0.18, c), P(GEO.box, 0, 0.165, 0, 0.27, 0.01, 0.19, '#333'));
-    else if (I.cat === 'heal') p.push(P(GEO.box, 0, 0.06, 0, 0.3, 0.12, 0.2, c), P(GEO.box, 0, 0.125, 0, 0.12, 0.01, 0.04, '#e33'), P(GEO.box, 0, 0.125, 0, 0.04, 0.01, 0.12, '#e33'));
-    else if (I.cat === 'vest') p.push(P(GEO.box, 0, 0.06, 0, 0.45, 0.12, 0.38, c), P(GEO.box, 0, 0.13, 0.1, 0.3, 0.04, 0.12, '#333'));
-    else if (I.cat === 'helm') p.push(P(GEO.hemi, 0, 0, 0, 0.32, 0.3, 0.34, c));
-    else if (I.cat === 'bag') p.push(P(GEO.box, 0, 0.15, 0, 0.38, 0.3, 0.22, c), P(GEO.box, 0, 0.1, 0.13, 0.3, 0.14, 0.05, '#333'));
-    else if (I.cat === 'throw') p.push(P(GEO.sph, 0, 0.08, 0, 0.14, 0.16, 0.14, c), P(GEO.box, 0, 0.17, 0, 0.03, 0.04, 0.03, '#888'));
-    else p.push(P(GEO.cyl, 0, 0.06, 0, 0.1, 0.22, 0.1, c, Math.PI / 2), P(GEO.box, 0, 0.02, 0, 0.12, 0.04, 0.1, '#222'));
-    LOOTGEO[k] = merge(p, 4);
-  }
+  if (!LOOTGEO[k]) LOOTGEO[k] = merge(lootParts(k), 4);
   return new THREE.Mesh(LOOTGEO[k], MATS.gun);
 }
+// eşya ikonları: her eşyayı ayrı ışıkla çizip görsele çevir
+function makeIcons() {
+  const sc = new THREE.Scene(); if (scene && scene.environment) { sc.environment = scene.environment; sc.environmentIntensity = 0.8; }
+  sc.add(new THREE.HemisphereLight('#ffffff', '#606070', 1.4)); const dl = new THREE.DirectionalLight('#fff4e0', 3); dl.position.set(2, 4, 3); sc.add(dl); const dl2 = new THREE.DirectionalLight('#a0c0ff', 1.2); dl2.position.set(-3, 1, -2); sc.add(dl2);
+  const oc = renderer.getClearColor(new THREE.Color()), oa = renderer.getClearAlpha(); renderer.setClearColor(0x000000, 0);
+  const shoot = (k, NW, NH) => {
+    const rt = new THREE.WebGLRenderTarget(NW, NH, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
+    const isW = !!WEAPONS[k], m = isW ? new THREE.Mesh(gunGeo(k), MATS.gun) : new THREE.Mesh(LOOTGEO[k] || (LOOTGEO[k] = merge(lootParts(k), 4)), MATS.gun), grp = new THREE.Group(); grp.add(m);
+    if (isW) grp.rotation.set(0, Math.PI / 2, 0.05); else grp.rotation.set(0.55, -0.6, 0);
+    sc.add(grp); grp.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(grp), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3()), asp = NW / NH, vf = 26 * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * asp);
+    const cam = new THREE.PerspectiveCamera(26, asp, 0.01, 50), half = Math.max(sz.x / 2 / Math.tan(hf / 2), sz.y / 2 / Math.tan(vf / 2), sz.z * 0.5 / Math.tan(vf / 2)) * 1.12;
+    cam.position.set(c.x, c.y + (isW ? 0 : half * 0.12), c.z + half + sz.z / 2); cam.lookAt(c);
+    const buf = new Uint8Array(NW * NH * 4), cv = document.createElement('canvas'); cv.width = NW; cv.height = NH; const g = cv.getContext('2d'), im = g.createImageData(NW, NH);
+    renderer.setRenderTarget(rt); renderer.clear(); renderer.render(sc, cam); renderer.readRenderTargetPixels(rt, 0, 0, NW, NH, buf);
+    for (let y = 0; y < NH; y++) im.data.set(buf.subarray((NH - 1 - y) * NW * 4, (NH - y) * NW * 4), y * NW * 4);
+    g.putImageData(im, 0, 0); sc.remove(grp); rt.dispose(); return cv.toDataURL('image/png');
+  };
+  for (const k of [...Object.keys(WEAPONS), ...Object.keys(ITEMS)]) { try { ICON[k] = WEAPONS[k] ? shoot(k, 240, 90) : shoot(k, 128, 128); } catch (e) { ICON[k] = ''; } }
+  renderer.setRenderTarget(null); renderer.setClearColor(oc, oa);
+}
+const icon = k => ICON[k] ? `<img class="ico${WEAPONS[k] ? ' w' : ''}" src="${ICON[k]}" alt="">` : '<i class="ico"></i>';
+const itemName = k => WEAPONS[k] ? WEAPONS[k].n : ITEMS[k] ? ITEMS[k].n : k;
