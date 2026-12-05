@@ -83,6 +83,7 @@ function playerUpd(dt) {
   const scope = aiming ? w.att.scope : null, zoom = scope ? ITEMS[scope].zoom : 1;
   const sens = (aiming ? (zoom >= 2 ? S.scopeSens / Math.sqrt(zoom) : S.adsSens) : S.sens) * 0.0032;
   c.yaw -= IN.ldx * sens; c.pitch = clamp(c.pitch - IN.ldy * sens * (S.invertY ? -1 : 1), -1.35, 1.35); IN.ldx = IN.ldy = 0;
+  GYRO.apply(c, dt, aiming, zoom);
   c.aiming = aiming;
   if (edge('chat')) { CHAT.open(); try { document.exitPointerLock(); } catch (e) { } }
   if (edge('pause')) { pauseGame(true); return; }
@@ -138,13 +139,13 @@ function playerFire(c, w) {
   if (w.mag <= 0) { if (IN.fireE && !startReload(c)) { SFX.click(); toast('Mermi yok'); } return; }
   if (M.t - c.lastShot < W.iv) return; if (w.mode === 'single' && !IN.fireE) return;
   c.lastShot = M.t; w.mag--; c.holster = false;
-  const cp = camera.position, [dx, dy, dz] = dirYP(c.yaw, c.pitch);
+  const ay = c.yaw + (c.gyY || 0), ap = c.pitch + (c.gyP || 0), cp = camera.position, [dx, dy, dz] = dirYP(ay, ap);
   const chx = c.x - cp.x, chy = c.y + eyeH(c) - cp.y, chz = c.z - cp.z, tt = Math.max(0, chx * dx + chy * dy + chz * dz);
   const ox = cp.x + dx * tt, oy = cp.y + dy * tt, oz = cp.z + dz * tt;
   let spr = W.spr * (c.aiming ? 0.3 : 1) * (c.moveSpeed > 1 ? 1.7 : 1) * (c.stance === 2 ? 0.6 : c.stance === 1 ? 0.8 : 1) * (Math.abs(c.vy) > 0.5 ? 3 : 1) * (w.att.grip ? 0.85 : 1);
   if (W.t === 'sn' && !c.aiming) spr = 4;
   const sr = spr * Math.PI / 180;
-  for (let p = 0; p < (W.pel || 1); p++) { const [ax, ay, az] = dirYP(c.yaw + gauss() * sr * 0.5, c.pitch + gauss() * sr * 0.5); fireBullet(c, ox, oy, oz, ax, ay, az, W, w.key, w.att.sup); if (p === 0) NET.shot(c, ox, oy, oz, ax, ay, az, w.key, w.att.sup); }
+  for (let p = 0; p < (W.pel || 1); p++) { const [ax, ay2, az] = dirYP(ay + gauss() * sr * 0.5, ap + gauss() * sr * 0.5); fireBullet(c, ox, oy, oz, ax, ay2, az, W, w.key, w.att.sup); if (p === 0) NET.shot(c, ox, oy, oz, ax, ay2, az, w.key, w.att.sup); }
   const kick = W.rec * 0.0075 * (w.att.grip ? 0.78 : 1) * (c.aiming ? 0.75 : 1) * (c.stance === 2 ? 0.55 : c.stance === 1 ? 0.8 : 1);
   c.pitch += kick; c.recoil += kick * 0.7; c.yaw += gauss() * 0.0025 * W.rec;
   const mx = c.x + Math.sin(c.yaw) * 0.9 - Math.cos(c.yaw) * 0.15, mz = c.z + Math.cos(c.yaw) * 0.9 + Math.sin(c.yaw) * 0.15;
@@ -221,7 +222,7 @@ function makeVM(key) {
 function updCamera(dt) {
   const c = M.spec || M.me; if (!c) return;
   let zoom = 1, fpp = false, scopeOn = false;
-  const look = c.isPlayer ? [c.yaw, c.pitch] : [c.yaw, clamp(c.pitch || 0, -0.4, 0.4) - 0.12];
+  const look = c.isPlayer ? [c.yaw + (c.gyY || 0), clamp(c.pitch + (c.gyP || 0), -1.4, 1.4)] : [c.yaw, clamp(c.pitch || 0, -0.4, 0.4) - 0.12];
   const [dx, dy, dz] = dirYP(look[0], look[1]);
   if (c.state === 'plane' && M.plane) {
     camera.position.set(M.plane.x - dx * 45, PLANE_H + 14 - dy * 30, M.plane.z - dz * 45); camera.lookAt(M.plane.x, PLANE_H, M.plane.z);

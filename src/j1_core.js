@@ -33,7 +33,7 @@ const xpForLevel = l => 200 * (l - 1) * (l - 1);
 const matchXp = (pl, k, dmg) => 100 + Math.min(k, 30) * 50 + Math.floor(Math.min(dmg, 5000) / 10) + Math.max(0, 11 - pl) * 30 + (pl === 1 ? 300 : 0);
 
 // ================== OYUNCU AYARLARI ==================
-const DEF_SET = { quality: 'mid', fpsCap: 60, viewDist: 450, fov: 75, sens: 1, adsSens: 0.8, scopeSens: 0.6, view: 'tpp', xh: '#ffffff', vol: 0.8, showFps: false, autoPick: true, leftFire: true, invertY: false, btnSize: 1, mode: 'classic', botDiff: 'mixed', botCount: 99 };
+const DEF_SET = { quality: 'mid', fpsCap: 60, viewDist: 450, fov: 75, sens: 1, adsSens: 0.8, scopeSens: 0.6, view: 'tpp', xh: '#ffffff', vol: 0.8, showFps: false, autoPick: true, leftFire: true, invertY: false, btnSize: 1, mode: 'classic', botDiff: 'mixed', botCount: 99, gyro: 'off', gyroSens: 1, gyroAds: 1, gyroPred: 0, gyroSmooth: 0.1, gyroDead: 0.6, gyroInvX: false, gyroInvY: false };
 const S = Object.assign({}, DEF_SET, store.get('sb_settings', {}));
 const saveSettings = () => store.set('sb_settings', S);
 if (!store.get('sb_settings', null) && (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window)) { S.quality = 'low'; S.viewDist = 350; }

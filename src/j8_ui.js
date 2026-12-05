@@ -75,7 +75,7 @@ function modeText() {
   $('modeName').textContent = fast ? 'HIZLI · ADA' : 'KLASİK · ADA';
   $('modeDesc').textContent = `${n} oyuncu · ${{ mixed: 'karışık', easy: 'kolay', normal: 'normal', pro: 'pro' }[S.botDiff]} botlar · ${S.view.toUpperCase()}`;
 }
-$('btnStart').onclick = () => { if (API.me && API.me.banned) { toast('Hesabın yasaklı', 'bad'); return; } SFX.init(); if (NET.inRoom) { if (NET.isHost) startRoomMatch(); return; } startMatch(); };
+$('btnStart').onclick = () => { if (API.me && API.me.banned) { toast('Hesabın yasaklı', 'bad'); return; } SFX.init(); if (S.gyro && S.gyro !== 'off' && GYRO.supported() && !GYRO.ok) GYRO.permit(); if (NET.inRoom) { if (NET.isHost) startRoomMatch(); return; } startMatch(); };
 $('btnRoom').onclick = () => openSheet('room');
 $('btnMode').onclick = () => openSheet('mode');
 $('btnSettings').onclick = () => openSheet('settings');
@@ -128,10 +128,12 @@ const PANELS = {
     <div class="set"><label>Nişangah rengi</label><input type="color" value="${esc(S.xh)}" style="width:80px;padding:2px"></div>
     <div class="sec">Ses</div>
     <div class="set"><label>Ana ses</label><div>${rng('vol', S.vol, 0, 1, 0.05, v => Math.round(v * 100) + '%')}</div></div>
+    ${gyroPanel()}
     <div class="row" style="margin-top:16px"><button id="setReset">Varsayılana dön</button></div>`;
   },
   settingsBind(B) {
-    bindSettingsCommon(B, k => { if (['quality', 'viewDist', 'fov'].includes(k)) { if (k === 'quality') toast('Kenar yumuşatma bir sonraki açılışta değişir'); applyQuality(); camera.fov = S.fov; camera.updateProjectionMatrix(); } if (k === 'vol') SFX.setVol(); if (k === 'btnSize' || k === 'leftFire') applyTouchLayout(); });
+    bindSettingsCommon(B, k => { if (['quality', 'viewDist', 'fov'].includes(k)) { if (k === 'quality') toast('Kenar yumuşatma bir sonraki açılışta değişir'); applyQuality(); camera.fov = S.fov; camera.updateProjectionMatrix(); } if (k === 'vol') SFX.setVol(); if (k === 'btnSize' || k === 'leftFire') applyTouchLayout(); if (k === 'gyro' && S.gyro !== 'off') GYRO.permit(); });
+    gyroBind(B);
     $('setReset').onclick = () => { Object.assign(S, DEF_SET); saveSettings(); applyQuality(); SFX.setVol(); openSheet('settings'); };
   },
   async season() {
@@ -246,7 +248,7 @@ $('aGuest').onclick = () => { API.useGuest(); showLobby(); };
 let lastT = performance.now(), fpsEl = null;
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = (now - lastT) / 1000; if (S.fpsCap < 200 && dt < 1 / S.fpsCap - 0.003) return; lastT = now; dt = Math.min(dt, 0.05);
+  let dt = (now - lastT) / 1000; if (S.fpsCap < 200 && dt < 1 / S.fpsCap - 0.003) return; lastT = now; updFps(dt); dt = Math.min(dt, 0.05);
   try {
     if (M.on) { if (!M.paused) gameTick(dt); renderer.render(scene, camera); }
     else if (lobbyScene) { lobbyTick(dt); renderer.render(lobbyScene, lobbyCam); }
