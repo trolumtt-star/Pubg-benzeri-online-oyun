@@ -21,7 +21,7 @@ function bindInput() {
   addEventListener('mousemove', e => { if (!M.on || IN.touch) return; if (document.pointerLockElement === cv || e.buttons) { IN.ldx += e.movementX || 0; IN.ldy += e.movementY || 0; } });
   // dokunmatik
   const joy = $('joy'), jb = $('joyB'), jk = $('joyK');
-  joy.addEventListener('pointerdown', e => { IN.touch = true; SFX.init(); IN.joy = { id: e.pointerId, x: e.clientX, y: e.clientY }; joy.setPointerCapture(e.pointerId); jb.style.display = 'block'; jb.style.left = e.clientX + 'px'; jb.style.top = e.clientY + 'px'; });
+  joy.addEventListener('pointerdown', e => { IN.touch = true; SFX.init(); IN.joy = { id: e.pointerId, x: e.clientX, y: e.clientY }; joy.setPointerCapture(e.pointerId); jb.style.display = 'block'; const jr = joy.getBoundingClientRect(); jb.style.left = (e.clientX - jr.left) + 'px'; jb.style.top = (e.clientY - jr.top) + 'px'; });
   joy.addEventListener('pointermove', e => {
     if (!IN.joy || e.pointerId !== IN.joy.id) return; let dx = e.clientX - IN.joy.x, dy = e.clientY - IN.joy.y; const d = Math.hypot(dx, dy), R = 55;
     IN.sprint = d > R * 1.25 && dy < -R * 0.8; if (d > R) { dx *= R / d; dy *= R / d; }
@@ -71,7 +71,7 @@ function applyTouchLayout() {
   for (const id in ICONS) { const b = $(id); if (b && !b.dataset.ic) { b.dataset.ic = 1; const label = b.textContent.trim(); b.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[id]}</svg><small>${esc(label)}</small>`; } }
   const on = M.on && isTouch(); $('touch').classList.toggle('hide', !on);
   $('tFire2').classList.toggle('hide', !S.leftFire);
-  document.querySelectorAll('#touch .tb').forEach(b => { b.style.transform = `scale(${S.btnSize})`; });
+  layoutHUD();
 }
 
 // ================== OYUNCU ==================
@@ -308,6 +308,8 @@ const HUD = {
     else if (c.reloadT > 0 || c.healT > 0) { a.classList.remove('hide'); const W = curWeapon(c); $('actT').textContent = c.healT > 0 ? ITEMS[c.healK].n + ' kullanılıyor' : 'Şarjör değiştiriliyor'; $('actB').style.width = (c.healT > 0 ? (1 - c.healT / c.healTot) : (1 - c.reloadT / (W ? WEAPONS[W.key].rel : 1))) * 100 + '%'; } else a.classList.add('hide');
     if (c.state === 'plane' || c.state === 'fall' || c.state === 'chute') { $('alt').textContent = 'Yükseklik ' + Math.round(c.y - Math.max(0, groundH(c.x, c.z))) + ' m'; $('btnJump').textContent = c.state === 'plane' ? 'ATLA' : 'PARAŞÜT'; $('planeUI').classList.toggle('hide', c.state === 'chute'); }
     else $('planeUI').classList.add('hide');
+    { const air = c.state === 'plane' || c.state === 'fall' || c.state === 'chute', tc = $('touch'); if (tc.classList.contains('air') !== air) tc.classList.toggle('air', air); }
+    { const th = $('team').offsetHeight + '/' + $('bot').offsetWidth + '/' + $('tr').offsetWidth; if (th !== LAY.sig) { LAY.sig = th; layoutHUD(); } }
     $('vehUI').classList.toggle('hide', !c.inCar); if (c.inCar) $('vehUI').textContent = Math.round(Math.abs(c.inCar.spd) * 3.6) + ' km/s';
     $('xh').style.setProperty('--xc', S.xh);
     this.minimap();

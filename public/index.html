@@ -47,9 +47,10 @@ input,select{font:16px Barlow,sans-serif;color:var(--ink);background:rgba(0,0,0,
 <div id="boot"><div class="in"><h1>SON BÖLGE</h1><p id="bootMsg">Ada hazırlanıyor…</p><div class="bar"><i id="bootBar"></i></div></div></div>
 
 <style>
-#auth{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,rgba(13,17,11,.55),rgba(13,17,11,.92))}
+#auth{position:fixed;inset:0;z-index:40;display:flex;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:calc(12px + var(--safe-t)) calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));background:linear-gradient(160deg,rgba(13,17,11,.55),rgba(13,17,11,.92))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px;width:min(400px,100%);backdrop-filter:blur(8px)}
-#auth h1{font-size:56px;color:var(--sand)}
+#auth .card{margin:auto}
+#auth h1{font-size:clamp(40px,11vw,56px);color:var(--sand)}
 #auth .sub{color:var(--mute);margin:0 0 16px}
 .tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1}
 .tabs button.on,.seg button.on{background:var(--sand);color:#1a1a12;border-color:var(--sand)}
@@ -58,24 +59,47 @@ input,select{font:16px Barlow,sans-serif;color:var(--ink);background:rgba(0,0,0,
 .ghost{background:transparent;width:100%;margin-top:8px}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 .err{color:var(--bad);font-size:14px;min-height:20px;margin:4px 0}
+#auth .err:empty{min-height:0;margin:0}
+/* yatay telefon: iki sütun, küçük alanlar — kartın tamamı ekrana sığar */
+@media (orientation:landscape) and (max-height:560px){
+  #auth{padding-top:calc(8px + var(--safe-t));padding-bottom:calc(8px + var(--safe-b))}
+  #auth .card{width:min(700px,100%);display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:0 20px;padding:14px 18px;align-items:center}
+  #auth .brand{align-self:stretch;display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--line);padding-right:18px}
+  #auth h1{font-size:clamp(34px,8vh,48px)}
+  #auth .sub{font-size:14px;margin:2px 0 10px}
+  #auth .form{grid-column:2;grid-row:1}
+  #auth .tabs{margin-bottom:8px}
+  #auth .tabs button{min-height:36px;font-size:14px}
+  #auth .fld{margin-bottom:6px;gap:0}
+  #auth .fld>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #auth input{min-height:38px;font-size:15px}
+  #auth .primary{min-height:40px;margin-top:2px}
+  #auth .ghost{min-height:38px;font-size:14px;margin-top:6px}
+  #auth .note{font-size:12px;margin-top:8px;line-height:1.35}
+}
+#auth .card:has(.form.hide){display:block;width:min(420px,100%)}#auth .card:has(.form.hide) .brand{border:0;padding:0}
+@media (orientation:landscape) and (max-height:340px){#auth h1{font-size:32px}#auth .sub{display:none}#auth .card{padding:10px 14px}#auth input{min-height:36px}#auth .tabs button{min-height:34px}}
+@media (orientation:portrait){#auth .brand{text-align:center}}
 </style>
 <div id="auth" class="hide">
   <div class="card">
-    <h1>SON BÖLGE</h1>
-    <p class="sub">100 kişilik ada. Son kalan kazanır.</p>
-    <div id="authOnline">
+    <div class="brand">
+      <h1>SON BÖLGE</h1>
+      <p class="sub">100 kişilik ada. Son kalan kazanır.</p>
+      <button class="ghost" id="aGuest">Misafir olarak oyna</button>
+      <p class="note" id="authNote"></p>
+    </div>
+    <div class="form" id="authOnline">
       <div class="tabs"><button id="tabIn" class="on">Giriş yap</button><button id="tabUp">Kayıt ol</button></div>
       <form id="authForm">
-        <label class="fld hide" id="fUser">Kullanıcı adı<input id="aUser" maxlength="16" autocomplete="username" placeholder="3-16 karakter"></label>
-        <label class="fld">E-posta<input id="aMail" type="email" autocomplete="email" required></label>
-        <label class="fld">Şifre<input id="aPass" type="password" minlength="6" autocomplete="current-password" required></label>
+        <label class="fld hide" id="fUser"><span>Kullanıcı adı</span><input id="aUser" maxlength="16" autocomplete="username" placeholder="Kullanıcı adı (3-16 karakter)"></label>
+        <label class="fld"><span>E-posta</span><input id="aMail" type="email" autocomplete="email" placeholder="E-posta" required></label>
+        <label class="fld"><span>Şifre</span><input id="aPass" type="password" minlength="6" autocomplete="current-password" placeholder="Şifre (en az 6 karakter)" required></label>
         <div class="err" id="aErr"></div>
         <button class="primary" id="aGo" type="submit">Giriş yap</button>
       </form>
       <button class="ghost hide" id="aGoogle">Google ile devam et</button>
     </div>
-    <button class="ghost" id="aGuest">Misafir olarak oyna</button>
-    <p class="note" id="authNote"></p>
   </div>
 </div>
 
@@ -98,7 +122,8 @@ input,select{font:16px Barlow,sans-serif;color:var(--ink);background:rgba(0,0,0,
 .modebar{display:flex;align-items:center;gap:10px;text-align:left;min-height:50px;background:linear-gradient(90deg,rgba(12,14,10,.85),rgba(12,14,10,.45));border:0;border-left:3px solid var(--sand);border-radius:3px}
 .modebar svg{width:26px;height:26px;flex:none;stroke:var(--sand);fill:none;stroke-width:1.8}
 .modebar b{display:block;font:600 22px/1 Teko,sans-serif;color:var(--sand);letter-spacing:.04em}.modebar small{color:var(--mute);font-size:12px}
-.modebar .arr{margin-left:auto;color:var(--sand);font-size:18px}
+.modebar>span:not(.arr){flex:1;min-width:0}.modebar small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modebar .arr{margin-left:auto;color:var(--sand);font-size:18px;flex:none}
 .roomBtn{display:flex;align-items:center;gap:10px;min-height:46px;font:700 20px/1 Teko,sans-serif;letter-spacing:.05em;background:rgba(40,90,150,.45);border:1px solid rgba(120,190,255,.5);color:#dceeff;border-radius:3px}
 .roomBtn svg{width:22px;height:22px;stroke:#bfe0ff;fill:none;stroke-width:2;flex:none}
 .party{grid-column:3;grid-row:2;align-self:start;display:grid;gap:6px;margin-top:6px}
@@ -175,6 +200,7 @@ input[type=range]{padding:0;min-height:36px;background:none;border:0;accent-colo
 .rchat{max-height:140px;overflow:auto;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:14px;display:grid;gap:3px}.rchat b{color:#ffd24a}.rchat .me b{color:#7fd3ff}
 .qrow{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.qrow button{min-height:34px;font-size:12px;padding:0 8px}
 .vbtn{display:flex;align-items:center;justify-content:center;gap:6px}.vbtn svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8}.vbtn.on{background:rgba(70,160,90,.5);border-color:#7fd36b}
+@media (max-height:430px){#sheet .pan{padding-top:calc(8px + var(--safe-t))}#sheet header{margin-bottom:4px}#sheet header h2{font-size:28px}#sheetClose{min-height:38px;width:42px!important}.sec{margin:8px 0 4px;font-size:20px}}
 input[type=checkbox]{width:26px;min-height:26px;height:26px;accent-color:var(--acc);justify-self:start}
 </style>
 <div id="sheet" class="hide"><div class="pan"><header><h2 id="sheetTitle"></h2><button id="sheetClose" aria-label="Kapat" style="width:48px;padding:0;font-size:22px">✕</button></header><div id="sheetBody"></div></div></div>
@@ -200,7 +226,7 @@ input[type=checkbox]{width:26px;min-height:26px;height:26px;accent-color:var(--a
 .pill b{color:var(--acc2);font-size:18px}
 #zoneMsg{position:absolute;left:calc(10px + var(--safe-l));top:calc(166px + var(--safe-t));font-size:14px;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:4px;max-width:40vw}
 #feed{position:absolute;left:calc(10px + var(--safe-l));top:calc(196px + var(--safe-t));display:grid;gap:3px;justify-items:start;font-size:13px;max-width:40vw}
-@media (max-height:500px){#mm{width:116px;height:116px}#zoneMsg{top:calc(132px + var(--safe-t));font-size:12px}#feed{top:calc(158px + var(--safe-t));font-size:12px}#gear{display:none!important}#compass{width:34vw}#bot{width:46vw!important}#feed div:nth-child(n+4){display:none}}
+@media (max-height:500px){#mm{width:116px;height:116px}#zoneMsg{top:calc(132px + var(--safe-t));font-size:12px}#feed{top:calc(158px + var(--safe-t));font-size:12px}#gear{display:none!important}}
 #feed div{background:rgba(0,0,0,.4);padding:2px 8px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #feed .me{color:var(--acc2)}
 #xh{position:absolute;left:50%;top:50%;width:0;height:0}
@@ -303,21 +329,17 @@ input[type=checkbox]{width:26px;min-height:26px;height:26px;accent-color:var(--a
 #touch .tb svg{width:46%;height:46%;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000a)}
 #touch .tb small{position:absolute;bottom:13%;font-size:9px;letter-spacing:.04em;opacity:.85}
 #touch .tb{display:grid!important;place-items:center;background:radial-gradient(circle,rgba(20,24,18,.38),rgba(20,24,18,.55))!important;border-color:rgba(255,255,255,.35)!important}
-#touch #tFire{right:calc(28px + var(--safe-r));bottom:calc(64px + var(--safe-b));width:86px!important;height:86px!important}
-#tFire2{left:calc(22px + var(--safe-l));top:calc(50% - 28px)}
-#tJump{right:calc(42px + var(--safe-r));bottom:calc(168px + var(--safe-b))}
-#tAim{right:calc(128px + var(--safe-r));bottom:calc(146px + var(--safe-b))}
-#tCrouch{right:calc(128px + var(--safe-r));bottom:calc(66px + var(--safe-b))}
-#tProne{right:calc(134px + var(--safe-r));bottom:calc(8px + var(--safe-b));width:50px!important;height:50px!important}
-#tReload{right:calc(200px + var(--safe-r));bottom:calc(108px + var(--safe-b));width:52px!important;height:52px!important}
-#tBag{right:calc(14px + var(--safe-r));top:calc(50px + var(--safe-t));width:48px!important;height:48px!important}
-#tView{right:calc(70px + var(--safe-r));top:calc(50px + var(--safe-t));width:48px!important;height:48px!important}
-#tAct{right:calc(200px + var(--safe-r));bottom:calc(176px + var(--safe-b))}
 #touch .tb{width:56px;height:56px}
-#tMode{right:calc(28px + var(--safe-r));bottom:calc(14px + var(--safe-b));width:42px!important;height:42px!important}#tMode small{bottom:auto!important;font-size:11px!important;font-weight:700}
-#tLeanL{left:calc(90px + var(--safe-l));top:calc(50% + 34px);width:44px!important;height:44px!important}#tLeanR{left:calc(140px + var(--safe-l));top:calc(50% + 34px);width:44px!important;height:44px!important}
-@media (min-height:500px){#tFire{width:100px!important;height:100px!important;bottom:calc(84px + var(--safe-b))}#tJump{bottom:calc(206px + var(--safe-b))}#tAim{right:calc(150px + var(--safe-r));bottom:calc(180px + var(--safe-b))}#tCrouch{right:calc(150px + var(--safe-r));bottom:calc(90px + var(--safe-b))}#tProne{right:calc(156px + var(--safe-r));bottom:calc(22px + var(--safe-b))}#tReload{right:calc(232px + var(--safe-r));bottom:calc(136px + var(--safe-b))}#tAct{right:calc(232px + var(--safe-r));bottom:calc(214px + var(--safe-b))}#touch .tb{width:64px;height:64px}}
-@media (max-width:820px){#loot{right:calc(262px + var(--safe-r));width:180px}#bot{left:45%!important;width:auto!important;min-width:300px}#ws{gap:4px}#ws .wsl{width:106px;padding:11px 4px 2px}#ws .wsl img{width:86px;height:32px}#ws .wsl.mini{width:62px}#ws .wsl.mini img{width:50px;height:20px}#ws .q{width:44px;height:44px}#ws .q img{width:32px;height:32px}}
+#tFire{right:28px;bottom:64px}#tFire2{left:22px;top:50%}#tJump{right:42px;bottom:168px}#tAim{right:128px;bottom:146px}#tCrouch{right:128px;bottom:66px}#tProne{right:134px;bottom:8px}#tReload{right:200px;bottom:170px}#tBag{right:14px;top:50px}#tView{right:70px;top:50px}#tAct{right:200px;bottom:230px}#tMode{right:28px;bottom:14px}#tLeanL{left:90px;top:60%}#tLeanR{left:140px;top:60%}
+#tMode small{bottom:auto!important;font-size:11px!important;font-weight:700}
+#touch .tb.on{background:radial-gradient(circle,rgba(255,180,80,.45),rgba(20,24,18,.55))!important}
+#touch.air .tb:not(#tBag):not(#tView),#touch .tb.hide{display:none!important}
+#joy{pointer-events:auto;position:absolute;left:0;bottom:0;width:42%;height:62%}
+#joyB{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);display:none;pointer-events:none}
+#joyK{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.35)}
+#joyB.sprint{border-color:var(--acc2)}
+#look{pointer-events:auto;position:absolute;right:0;top:0;width:58%;height:100%}
+#feed,#chatLog{overflow:hidden}
 </style>
 <div id="touch" class="hide">
   <div id="joy"><div id="joyB"><div id="joyK"></div></div></div>
@@ -359,7 +381,9 @@ input[type=checkbox]{width:26px;min-height:26px;height:26px;accent-color:var(--a
 .atts{display:flex;gap:4px;margin:6px 0}.att{width:46px;height:46px;border:1px dashed rgba(255,255,255,.25);border-radius:4px;display:grid;place-items:center;font-size:9px;color:var(--mute);padding:0;min-height:0;background:rgba(0,0,0,.25)}.att img{width:42px;height:42px}.att.on{border-style:solid;border-color:var(--sand)}
 .wbtn{display:flex;gap:6px}.wbtn button{flex:1;min-height:36px;font-size:13px}
 .capb{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-top:8px}.capb .cap{flex:1}
-@media (max-width:640px),(orientation:portrait){#invBody{grid-template-columns:1fr;overflow:auto}#invBody section{overflow:visible}}
+#invOv{background:rgba(8,10,7,.96)}
+@media (max-width:560px),(orientation:portrait){#invBody{display:block;overflow:auto}#invBody section{overflow:visible;margin-bottom:8px}}
+@media (max-height:430px){.ov{padding-top:calc(6px + var(--safe-t));padding-bottom:calc(6px + var(--safe-b))}.ov header{margin-bottom:4px}.ov header h2{font-size:26px}.ov header button{min-height:36px;width:40px!important}#invBody{gap:6px}#invBody section{padding:6px}#invBody h4{font-size:17px;margin-bottom:4px}.gslot{min-height:66px}.gslot img{width:42px;height:42px}.tile img{width:38px;height:38px}.bagg{grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:4px}.wt img{width:96px;height:40px}.wt b{font-size:19px}.att{width:38px;height:38px}.att img{width:34px;height:34px}.wbtn button{min-height:34px;font-size:12px}}
 .inv .col{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;gap:6px;align-content:start}
 .wcard{border:1px solid var(--line);border-radius:6px;padding:8px}
 .wcard b{font:600 22px Teko,sans-serif;color:var(--sand)}.wcard small{display:block;color:var(--mute)}
@@ -387,7 +411,7 @@ import * as SkeletonUtils from './lib/utils/SkeletonUtils.js';
 import { mergeVertices } from './lib/utils/BufferGeometryUtils.js';
 import { Sky } from './lib/objects/Sky.js';
 window.THREE = Object.assign({}, T, { GLTFLoader, SkeletonUtils, Sky, mergeVertices });
-import('./js/game.js?v=1796489835').catch(e => { document.getElementById('bootMsg').textContent = 'Oyun yüklenemedi: ' + e.message; console.error(e); });
+import('./js/game.js?v=1796491347').catch(e => { document.getElementById('bootMsg').textContent = 'Oyun yüklenemedi: ' + e.message; console.error(e); });
 </script>
 </body>
 </html>

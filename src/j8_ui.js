@@ -155,7 +155,7 @@ const PANELS = {
       <p class="note">Üst sıra ücretsiz, alt sıra premium ödüller. Coin sadece admin tarafından verilebilir.${s.local ? ' Çevrimdışı modda premium kart açılamaz.' : ''}</p>`;
   },
   seasonBind(B) {
-    const ct = $('curTier'); if (ct) ct.scrollIntoView({ inline: 'center', block: 'nearest' });
+    const ct = $('curTier'); if (ct) { const pc = ct.closest('.pass'); if (pc) pc.scrollLeft = Math.max(0, ct.offsetLeft - pc.offsetLeft - (pc.clientWidth - ct.offsetWidth) / 2); }
     B.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => { b.disabled = true; try { await API.claim(+b.dataset.claim); toast('Ödül alındı, Dolap\'a eklendi', 'good'); openSheet('season'); } catch (e) { toast(e.message, 'bad'); b.disabled = false; } });
     const bp = $('buyPass'); if (bp) bp.onclick = async () => { bp.disabled = true; try { await API.buyPremium(); toast('Premium sezon kartı açıldı!', 'good'); await API.loadMe(); $('pCoins').textContent = API.me.coins.toLocaleString('tr-TR'); openSheet('season'); } catch (e) { toast(e.message, 'bad'); bp.disabled = false; } };
   },
@@ -244,6 +244,8 @@ $('authForm').onsubmit = async e => {
 };
 $('aGoogle').onclick = async () => { try { await API.google(); } catch (e) { $('aErr').textContent = e.message; } };
 $('aGuest').onclick = () => { API.useGuest(); showLobby(); };
+$('auth').addEventListener('focusin', e => { if (e.target.tagName === 'INPUT') setTimeout(() => { try { e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (er) { } }, 350); });
+addEventListener('resize', () => { const a = document.activeElement; if (a && a.tagName === 'INPUT' && a.closest('#auth')) try { a.scrollIntoView({ block: 'center' }); } catch (er) { } });
 
 // ================== ANA DÖNGÜ ==================
 let lastT = performance.now(), fpsEl = null;

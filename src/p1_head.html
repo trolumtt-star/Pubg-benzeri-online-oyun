@@ -47,9 +47,10 @@ input,select{font:16px Barlow,sans-serif;color:var(--ink);background:rgba(0,0,0,
 <div id="boot"><div class="in"><h1>SON BÖLGE</h1><p id="bootMsg">Ada hazırlanıyor…</p><div class="bar"><i id="bootBar"></i></div></div></div>
 
 <style>
-#auth{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,rgba(13,17,11,.55),rgba(13,17,11,.92))}
+#auth{position:fixed;inset:0;z-index:40;display:flex;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:calc(12px + var(--safe-t)) calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));background:linear-gradient(160deg,rgba(13,17,11,.55),rgba(13,17,11,.92))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px;width:min(400px,100%);backdrop-filter:blur(8px)}
-#auth h1{font-size:56px;color:var(--sand)}
+#auth .card{margin:auto}
+#auth h1{font-size:clamp(40px,11vw,56px);color:var(--sand)}
 #auth .sub{color:var(--mute);margin:0 0 16px}
 .tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1}
 .tabs button.on,.seg button.on{background:var(--sand);color:#1a1a12;border-color:var(--sand)}
@@ -58,23 +59,46 @@ input,select{font:16px Barlow,sans-serif;color:var(--ink);background:rgba(0,0,0,
 .ghost{background:transparent;width:100%;margin-top:8px}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 .err{color:var(--bad);font-size:14px;min-height:20px;margin:4px 0}
+#auth .err:empty{min-height:0;margin:0}
+/* yatay telefon: iki sütun, küçük alanlar — kartın tamamı ekrana sığar */
+@media (orientation:landscape) and (max-height:560px){
+  #auth{padding-top:calc(8px + var(--safe-t));padding-bottom:calc(8px + var(--safe-b))}
+  #auth .card{width:min(700px,100%);display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:0 20px;padding:14px 18px;align-items:center}
+  #auth .brand{align-self:stretch;display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--line);padding-right:18px}
+  #auth h1{font-size:clamp(34px,8vh,48px)}
+  #auth .sub{font-size:14px;margin:2px 0 10px}
+  #auth .form{grid-column:2;grid-row:1}
+  #auth .tabs{margin-bottom:8px}
+  #auth .tabs button{min-height:36px;font-size:14px}
+  #auth .fld{margin-bottom:6px;gap:0}
+  #auth .fld>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #auth input{min-height:38px;font-size:15px}
+  #auth .primary{min-height:40px;margin-top:2px}
+  #auth .ghost{min-height:38px;font-size:14px;margin-top:6px}
+  #auth .note{font-size:12px;margin-top:8px;line-height:1.35}
+}
+#auth .card:has(.form.hide){display:block;width:min(420px,100%)}#auth .card:has(.form.hide) .brand{border:0;padding:0}
+@media (orientation:landscape) and (max-height:340px){#auth h1{font-size:32px}#auth .sub{display:none}#auth .card{padding:10px 14px}#auth input{min-height:36px}#auth .tabs button{min-height:34px}}
+@media (orientation:portrait){#auth .brand{text-align:center}}
 </style>
 <div id="auth" class="hide">
   <div class="card">
-    <h1>SON BÖLGE</h1>
-    <p class="sub">100 kişilik ada. Son kalan kazanır.</p>
-    <div id="authOnline">
+    <div class="brand">
+      <h1>SON BÖLGE</h1>
+      <p class="sub">100 kişilik ada. Son kalan kazanır.</p>
+      <button class="ghost" id="aGuest">Misafir olarak oyna</button>
+      <p class="note" id="authNote"></p>
+    </div>
+    <div class="form" id="authOnline">
       <div class="tabs"><button id="tabIn" class="on">Giriş yap</button><button id="tabUp">Kayıt ol</button></div>
       <form id="authForm">
-        <label class="fld hide" id="fUser">Kullanıcı adı<input id="aUser" maxlength="16" autocomplete="username" placeholder="3-16 karakter"></label>
-        <label class="fld">E-posta<input id="aMail" type="email" autocomplete="email" required></label>
-        <label class="fld">Şifre<input id="aPass" type="password" minlength="6" autocomplete="current-password" required></label>
+        <label class="fld hide" id="fUser"><span>Kullanıcı adı</span><input id="aUser" maxlength="16" autocomplete="username" placeholder="Kullanıcı adı (3-16 karakter)"></label>
+        <label class="fld"><span>E-posta</span><input id="aMail" type="email" autocomplete="email" placeholder="E-posta" required></label>
+        <label class="fld"><span>Şifre</span><input id="aPass" type="password" minlength="6" autocomplete="current-password" placeholder="Şifre (en az 6 karakter)" required></label>
         <div class="err" id="aErr"></div>
         <button class="primary" id="aGo" type="submit">Giriş yap</button>
       </form>
       <button class="ghost hide" id="aGoogle">Google ile devam et</button>
     </div>
-    <button class="ghost" id="aGuest">Misafir olarak oyna</button>
-    <p class="note" id="authNote"></p>
   </div>
 </div>

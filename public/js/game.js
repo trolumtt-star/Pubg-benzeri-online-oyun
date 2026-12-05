@@ -1724,7 +1724,7 @@ function bindInput() {
   addEventListener('mousemove', e => { if (!M.on || IN.touch) return; if (document.pointerLockElement === cv || e.buttons) { IN.ldx += e.movementX || 0; IN.ldy += e.movementY || 0; } });
   // dokunmatik
   const joy = $('joy'), jb = $('joyB'), jk = $('joyK');
-  joy.addEventListener('pointerdown', e => { IN.touch = true; SFX.init(); IN.joy = { id: e.pointerId, x: e.clientX, y: e.clientY }; joy.setPointerCapture(e.pointerId); jb.style.display = 'block'; jb.style.left = e.clientX + 'px'; jb.style.top = e.clientY + 'px'; });
+  joy.addEventListener('pointerdown', e => { IN.touch = true; SFX.init(); IN.joy = { id: e.pointerId, x: e.clientX, y: e.clientY }; joy.setPointerCapture(e.pointerId); jb.style.display = 'block'; const jr = joy.getBoundingClientRect(); jb.style.left = (e.clientX - jr.left) + 'px'; jb.style.top = (e.clientY - jr.top) + 'px'; });
   joy.addEventListener('pointermove', e => {
     if (!IN.joy || e.pointerId !== IN.joy.id) return; let dx = e.clientX - IN.joy.x, dy = e.clientY - IN.joy.y; const d = Math.hypot(dx, dy), R = 55;
     IN.sprint = d > R * 1.25 && dy < -R * 0.8; if (d > R) { dx *= R / d; dy *= R / d; }
@@ -1774,7 +1774,7 @@ function applyTouchLayout() {
   for (const id in ICONS) { const b = $(id); if (b && !b.dataset.ic) { b.dataset.ic = 1; const label = b.textContent.trim(); b.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[id]}</svg><small>${esc(label)}</small>`; } }
   const on = M.on && isTouch(); $('touch').classList.toggle('hide', !on);
   $('tFire2').classList.toggle('hide', !S.leftFire);
-  document.querySelectorAll('#touch .tb').forEach(b => { b.style.transform = `scale(${S.btnSize})`; });
+  layoutHUD();
 }
 
 // ================== OYUNCU ==================
@@ -2011,6 +2011,8 @@ const HUD = {
     else if (c.reloadT > 0 || c.healT > 0) { a.classList.remove('hide'); const W = curWeapon(c); $('actT').textContent = c.healT > 0 ? ITEMS[c.healK].n + ' kullanılıyor' : 'Şarjör değiştiriliyor'; $('actB').style.width = (c.healT > 0 ? (1 - c.healT / c.healTot) : (1 - c.reloadT / (W ? WEAPONS[W.key].rel : 1))) * 100 + '%'; } else a.classList.add('hide');
     if (c.state === 'plane' || c.state === 'fall' || c.state === 'chute') { $('alt').textContent = 'Yükseklik ' + Math.round(c.y - Math.max(0, groundH(c.x, c.z))) + ' m'; $('btnJump').textContent = c.state === 'plane' ? 'ATLA' : 'PARAŞÜT'; $('planeUI').classList.toggle('hide', c.state === 'chute'); }
     else $('planeUI').classList.add('hide');
+    { const air = c.state === 'plane' || c.state === 'fall' || c.state === 'chute', tc = $('touch'); if (tc.classList.contains('air') !== air) tc.classList.toggle('air', air); }
+    { const th = $('team').offsetHeight + '/' + $('bot').offsetWidth + '/' + $('tr').offsetWidth; if (th !== LAY.sig) { LAY.sig = th; layoutHUD(); } }
     $('vehUI').classList.toggle('hide', !c.inCar); if (c.inCar) $('vehUI').textContent = Math.round(Math.abs(c.inCar.spd) * 3.6) + ' km/s';
     $('xh').style.setProperty('--xc', S.xh);
     this.minimap();
@@ -2643,6 +2645,112 @@ function updFps(dt) {
   FPSM.n++; FPSM.t += dt; if (FPSM.t >= 0.5) { FPSM.v = Math.round(FPSM.n / FPSM.t); FPSM.n = 0; FPSM.t = 0; const e = $('fpsm'); if (e) { e.classList.toggle('hide', !S.showFps); e.textContent = FPSM.v + ' FPS'; e.style.color = FPSM.v < 25 ? '#ff7a6a' : FPSM.v < 45 ? '#ffd24a' : '#9be08a'; } }
 }
 
+// ================== EKRAN DÜZENİ ==================
+// Maç arayüzünü ekran boyutuna göre yerleştirir: hiçbir buton birbirinin üstüne binmez.
+// Sağ küme ölçüsü (merkez: sağ kenardan x, alt kenardan y; çap) — 400 px yükseklik için.
+const RC = {
+  tFire: [80, 112, 92], tMode: [36, 30, 40], tProne: [120, 32, 46], tCrouch: [178, 62, 56],
+  tAim: [186, 140, 56], tJump: [62, 210, 56], tReload: [262, 176, 50], tAct: [150, 222, 56]
+};
+const SAFE = { t: 0, r: 0, b: 0, l: 0 };
+function readSafe() {
+  let p = $('safeProbe');
+  if (!p) { p = document.createElement('div'); p.id = 'safeProbe'; p.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(p); }
+  const cs = getComputedStyle(p); SAFE.t = parseFloat(cs.paddingTop) || 0; SAFE.r = parseFloat(cs.paddingRight) || 0; SAFE.b = parseFloat(cs.paddingBottom) || 0; SAFE.l = parseFloat(cs.paddingLeft) || 0;
+}
+const px = v => Math.round(v) + 'px';
+function place(el, o) { if (!el) return; for (const k in o) el.style.setProperty(k, typeof o[k] === 'number' ? px(o[k]) : o[k], 'important'); }
+const LAY = { botTop: 0, rect: {} };
+function layoutHUD() {
+  const hud = $('hud'); if (!hud || hud.classList.contains('hide')) return;
+  readSafe();
+  const W = innerWidth, H = innerHeight, L = SAFE.l, R = SAFE.r, T = SAFE.t, B = SAFE.b;
+  const u = clamp(Math.min(H / 400, W / 860), 0.62, 1.15);
+  const rect = LAY.rect = {};
+  // --- sağ üst: sayaçlar, sonra simge satırı
+  const tr = $('tr'); place(tr, { right: 10 + R, top: 8 + T });
+  const trH = Math.max(36, tr.offsetHeight), trW = tr.offsetWidth;
+  const d2 = Math.round(clamp(44 * u, 36, 48)), row2 = 8 + T + trH + 6;
+  let x = W - R - 10;
+  for (const id of ['tBag', 'tView']) { x -= d2; place($(id), { left: x, top: row2, width: d2, height: d2, right: 'auto', bottom: 'auto', transform: 'none' }); rect[id] = [x, row2, d2, d2]; x -= 8; }
+  const tr2 = $('tr2'), n2 = tr2.children.length;
+  const w2 = n2 * d2 + (n2 - 1) * 6; x -= w2;
+  place(tr2, { left: x, top: row2, right: 'auto', gap: '6px' });
+  for (const b of tr2.children) place(b, { width: d2, height: d2 });
+  const topBottom = row2 + d2;
+  // --- sağ alt küme (Ateş, Nişan, Eğil...)
+  const bs = clamp(S.btnSize || 1, 0.7, 1.4);
+  const span = 254; // kümenin alt kenardan yüksekliği (u=1)
+  const k = Math.min(u * bs, (H - B - topBottom - 10) / span, (W * 0.42) / 290);
+  let rcLeft = W, rcLow = W;
+  for (const id in RC) {
+    const [cx, cy, d] = RC[id], dd = d * k, l = W - R - cx * k - dd / 2, t = H - B - cy * k - dd / 2;
+    place($(id), { left: l, top: t, width: dd, height: dd, right: 'auto', bottom: 'auto', transform: 'none' });
+    rect[id] = [l, t, dd, dd]; rcLeft = Math.min(rcLeft, l);
+  }
+  // --- sol üst: harita, daralma, akış
+  const m = Math.round(clamp(H * 0.3, 88, 150));
+  place($('mm'), { left: 10 + L, top: 10 + T, width: m, height: m });
+  const zTop = 10 + T + m + 6;
+  place($('zoneMsg'), { left: 10 + L, top: zTop, 'max-width': Math.max(150, W * 0.3) });
+  const fTop = zTop + 26;
+  // sol ateş + eğilme butonları
+  const lf = !$('tFire2').classList.contains('hide');
+  const dF = Math.round(clamp(58 * u * bs, 42, 76)), dL = Math.round(clamp(44 * u * bs, 34, 56));
+  const rowTop = clamp(Math.max(H * 0.42, fTop + 40), fTop + 4, H - B - dF - 60);
+  let lx = 16 + L;
+  if (lf) { place($('tFire2'), { left: lx, top: rowTop, width: dF, height: dF, transform: 'none' }); rect.tFire2 = [lx, rowTop, dF, dF]; lx += dF + 10; }
+  const ly = rowTop + (dF - dL) / 2;
+  for (const id of ['tLeanL', 'tLeanR']) { place($(id), { left: lx, top: ly, width: dL, height: dL, transform: 'none' }); rect[id] = [lx, ly, dL, dL]; lx += dL + 8; }
+  const leftRowRight = lx, leftRowBottom = rowTop + dF;
+  place($('feed'), { left: 10 + L, top: fTop, 'max-height': Math.max(0, rowTop - fTop - 6), overflow: 'hidden', 'max-width': Math.max(160, W * 0.32) });
+  // takım listesi ve sohbet: haritanın sağında, pusulanın altında
+  const tx = 10 + L + m + 10, tw = Math.round(clamp(150 * u, 120, 160));
+  place($('team'), { left: tx, top: 44 + T, width: tw });
+  const teamH = $('team').offsetHeight || 0;
+  const cTop = 44 + T + teamH + (teamH ? 6 : 0);
+  place($('chatLog'), { left: tx, top: cTop, width: tw, 'max-height': Math.max(0, (lf || true ? rowTop : H * 0.6) - cTop - 6), overflow: 'hidden' });
+  // pusula: harita ile sağ üst sayaçların arasına sığsın
+  const side = Math.max(10 + L + m + 10, trW + 10 + R + 10);
+  const cw = Math.min(420, W - 2 * side);
+  place($('compass'), { width: Math.max(0, cw), display: cw < 110 ? 'none' : 'block' });
+  // --- alt orta: silahlar + can barı
+  const bot = $('bot');
+  place(bot, { width: 'max-content', transform: 'none', left: '50%' });
+  const w0 = bot.offsetWidth || 470, h0 = bot.offsetHeight || 100;
+  const s0 = Math.min(1.08 * u, (H * 0.34) / h0);
+  let s = s0, rightLim = W - R, leftLim = L + W * 0.2;
+  for (let it = 0; it < 3; it++) {
+    rightLim = W - R; leftLim = L + W * 0.2;
+    const bandTop = H - B - 8 - h0 * s;
+    for (const id in rect) {
+      const [l, t, w, h] = rect[id]; if (t + h <= bandTop + 1) continue;
+      if (l > W / 2) rightLim = Math.min(rightLim, l); else leftLim = Math.max(leftLim, l + w);
+    }
+    s = clamp(Math.min(s0, (rightLim - leftLim - 16) / w0), 0.5, 1.1);
+  }
+  const cx = clamp(W / 2, leftLim + 8 + w0 * s / 2, rightLim - 8 - w0 * s / 2);
+  place(bot, { left: cx, bottom: 8 + B, transform: `translateX(-50%) scale(${s.toFixed(3)})`, 'transform-origin': '50% 100%' });
+  const botTop = LAY.botTop = H - B - 8 - h0 * s;
+  rect.bot = [cx - w0 * s / 2, botTop, w0 * s, h0 * s];
+  // hızlı menü (can/bomba seçimi): silah barının hemen üstünde
+  place($('quick'), { left: cx, bottom: H - botTop + 8, transform: `translateX(-50%) scale(${Math.max(0.7, s).toFixed(3)})`, 'transform-origin': '50% 100%' });
+  // yerdeki eşyalar: nişangahın sağında, sağ kümenin solunda
+  const lootR = W - rcLeft + 8;
+  const lootTop = topBottom + 8;
+  const lw = Math.round(clamp(rcLeft - 8 - (W / 2 + 34), 150, 220));
+  place($('loot'), { right: lootR, top: lootTop, width: lw, 'max-height': Math.max(60, Math.min(botTop, H - B - 10) - lootTop - 8) });
+  // ortadaki yazılar silah barına binmesin
+  const pTop = Math.min(H * 0.62, botTop - 56);
+  place($('prompt'), { top: pTop });
+  place($('act'), { top: Math.min(H * 0.58, pTop - 44) });
+  place($('planeUI'), { right: 18 + R, bottom: Math.max(H * 0.3, 90 * k + B) });
+}
+let layT = 0;
+function queueLayout() { clearTimeout(layT); layT = setTimeout(layoutHUD, 60); }
+addEventListener('resize', queueLayout);
+addEventListener('orientationchange', () => setTimeout(layoutHUD, 300));
+
 // ================== LOBİ ==================
 let lobbyChar = null, lobbyRot = 0.5, lobbyCam = null, lobbySold = null;
 function buildLobbyScene() {
@@ -2800,7 +2908,7 @@ const PANELS = {
       <p class="note">Üst sıra ücretsiz, alt sıra premium ödüller. Coin sadece admin tarafından verilebilir.${s.local ? ' Çevrimdışı modda premium kart açılamaz.' : ''}</p>`;
   },
   seasonBind(B) {
-    const ct = $('curTier'); if (ct) ct.scrollIntoView({ inline: 'center', block: 'nearest' });
+    const ct = $('curTier'); if (ct) { const pc = ct.closest('.pass'); if (pc) pc.scrollLeft = Math.max(0, ct.offsetLeft - pc.offsetLeft - (pc.clientWidth - ct.offsetWidth) / 2); }
     B.querySelectorAll('[data-claim]').forEach(b => b.onclick = async () => { b.disabled = true; try { await API.claim(+b.dataset.claim); toast('Ödül alındı, Dolap\'a eklendi', 'good'); openSheet('season'); } catch (e) { toast(e.message, 'bad'); b.disabled = false; } });
     const bp = $('buyPass'); if (bp) bp.onclick = async () => { bp.disabled = true; try { await API.buyPremium(); toast('Premium sezon kartı açıldı!', 'good'); await API.loadMe(); $('pCoins').textContent = API.me.coins.toLocaleString('tr-TR'); openSheet('season'); } catch (e) { toast(e.message, 'bad'); bp.disabled = false; } };
   },
@@ -2889,6 +2997,8 @@ $('authForm').onsubmit = async e => {
 };
 $('aGoogle').onclick = async () => { try { await API.google(); } catch (e) { $('aErr').textContent = e.message; } };
 $('aGuest').onclick = () => { API.useGuest(); showLobby(); };
+$('auth').addEventListener('focusin', e => { if (e.target.tagName === 'INPUT') setTimeout(() => { try { e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (er) { } }, 350); });
+addEventListener('resize', () => { const a = document.activeElement; if (a && a.tagName === 'INPUT' && a.closest('#auth')) try { a.scrollIntoView({ block: 'center' }); } catch (er) { } });
 
 // ================== ANA DÖNGÜ ==================
 let lastT = performance.now(), fpsEl = null;
@@ -2934,4 +3044,4 @@ async function boot() { regSW();
 }
 boot();
 
-if (location.search.indexOf('debug') >= 0) window.__dbg = { GYRO, CHAT, VOICE, ICON, ASSETS, get lobbySold() { return lobbySold; }, M, gameTick, API, S, startMatch, leaveMatch, takeItem, newW, IN, BUILD, WALLS, OBST, groundH, floorAt, openSheet, closeSheet, endMatch, HUD, PANELS, playerUpd, segWorld, collide, curWeapon, TOWNS, damage, SOLD, NET: typeof NET !== 'undefined' ? NET : null, get camera() { return camera; }, get renderer() { return renderer; }, get scene() { return scene; } };
+if (location.search.indexOf('debug') >= 0) window.__dbg = { GYRO, CHAT, layoutHUD, LAY, VOICE, ICON, ASSETS, get lobbySold() { return lobbySold; }, M, gameTick, API, S, startMatch, leaveMatch, takeItem, newW, IN, BUILD, WALLS, OBST, groundH, floorAt, openSheet, closeSheet, endMatch, HUD, PANELS, playerUpd, segWorld, collide, curWeapon, TOWNS, damage, SOLD, NET: typeof NET !== 'undefined' ? NET : null, get camera() { return camera; }, get renderer() { return renderer; }, get scene() { return scene; } };

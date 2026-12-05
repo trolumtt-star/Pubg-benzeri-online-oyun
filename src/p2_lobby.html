@@ -18,7 +18,8 @@
 .modebar{display:flex;align-items:center;gap:10px;text-align:left;min-height:50px;background:linear-gradient(90deg,rgba(12,14,10,.85),rgba(12,14,10,.45));border:0;border-left:3px solid var(--sand);border-radius:3px}
 .modebar svg{width:26px;height:26px;flex:none;stroke:var(--sand);fill:none;stroke-width:1.8}
 .modebar b{display:block;font:600 22px/1 Teko,sans-serif;color:var(--sand);letter-spacing:.04em}.modebar small{color:var(--mute);font-size:12px}
-.modebar .arr{margin-left:auto;color:var(--sand);font-size:18px}
+.modebar>span:not(.arr){flex:1;min-width:0}.modebar small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modebar .arr{margin-left:auto;color:var(--sand);font-size:18px;flex:none}
 .roomBtn{display:flex;align-items:center;gap:10px;min-height:46px;font:700 20px/1 Teko,sans-serif;letter-spacing:.05em;background:rgba(40,90,150,.45);border:1px solid rgba(120,190,255,.5);color:#dceeff;border-radius:3px}
 .roomBtn svg{width:22px;height:22px;stroke:#bfe0ff;fill:none;stroke-width:2;flex:none}
 .party{grid-column:3;grid-row:2;align-self:start;display:grid;gap:6px;margin-top:6px}
@@ -95,6 +96,7 @@ input[type=range]{padding:0;min-height:36px;background:none;border:0;accent-colo
 .rchat{max-height:140px;overflow:auto;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:14px;display:grid;gap:3px}.rchat b{color:#ffd24a}.rchat .me b{color:#7fd3ff}
 .qrow{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.qrow button{min-height:34px;font-size:12px;padding:0 8px}
 .vbtn{display:flex;align-items:center;justify-content:center;gap:6px}.vbtn svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8}.vbtn.on{background:rgba(70,160,90,.5);border-color:#7fd36b}
+@media (max-height:430px){#sheet .pan{padding-top:calc(8px + var(--safe-t))}#sheet header{margin-bottom:4px}#sheet header h2{font-size:28px}#sheetClose{min-height:38px;width:42px!important}.sec{margin:8px 0 4px;font-size:20px}}
 input[type=checkbox]{width:26px;min-height:26px;height:26px;accent-color:var(--acc);justify-self:start}
 </style>
 <div id="sheet" class="hide"><div class="pan"><header><h2 id="sheetTitle"></h2><button id="sheetClose" aria-label="Kapat" style="width:48px;padding:0;font-size:22px">✕</button></header><div id="sheetBody"></div></div></div>
