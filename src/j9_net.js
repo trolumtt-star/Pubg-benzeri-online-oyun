@@ -8,9 +8,9 @@ const NET = {
   connect() {
     if (this.ws && this.ws.readyState === 1) return Promise.resolve();
     return new Promise((res, rej) => {
-      let done = false; const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); this.ws = ws;
+      let done = false; const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); this.ws = ws; ws.binaryType = 'arraybuffer';
       const tm = setTimeout(() => { if (!done) { done = true; rej(new Error('Sunucuya bağlanılamadı (sunucu uyanıyor olabilir, 1 dakika sonra tekrar dene)')); try { ws.close(); } catch (e) { } } }, 15000);
-      ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.t === 'hello') { this.id = m.id; if (!done) { done = true; clearTimeout(tm); res(); } return; } this.onMsg(m); };
+      ws.onmessage = ev => { if (typeof ev.data !== 'string') { VOICE.onBinary(ev.data); return; } let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.t === 'hello') { this.id = m.id; if (!done) { done = true; clearTimeout(tm); res(); } return; } this.onMsg(m); };
       ws.onclose = () => { const was = this.inRoom; this.ws = null; this.inRoom = false; if (was) { toast('Oda bağlantısı koptu', 'bad'); if (this.match) this.hostGone(); this.match = false; refreshRoomUI(); } if (!done) { done = true; clearTimeout(tm); rej(new Error('Sunucuya bağlanılamadı')); } };
       ws.onerror = () => { };
     });
@@ -18,7 +18,7 @@ const NET = {
   send(o) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); },
   async create() { await this.connect(); this.send({ t: 'create', name: API.me.username }); },
   async join(code) { await this.connect(); this.send({ t: 'join', code, name: API.me.username }); },
-  leave() { this.send({ t: 'leave' }); this.inRoom = false; this.match = false; this.code = null; this.players = []; refreshRoomUI(); },
+  leave() { VOICE.stop(); this.send({ t: 'leave' }); this.inRoom = false; this.match = false; this.code = null; this.players = []; refreshRoomUI(); },
   sendMeta() { this.send({ t: 'meta', name: API.me.username, look: myLook(), lvl: API.me.level }); },
   onMsg(m) {
     this.lastMsg = performance.now();
@@ -43,6 +43,9 @@ const NET = {
       case 'drop': if (M.on && !M.loot.has(m.id)) addLoot(m.k, m.q, m.x, m.z, m.y, m.w, m.id); break;
       case 'nade': if (M.on) { const o = M.chars[m.o]; if (o) spawnNade(o, m.kind, m.x, m.y, m.z, m.vx, m.vy, m.vz, true); } break;
       case 'air': if (M.on && !this.isHost) airdropAt(m.x, m.z, m.wk, m.arm); break;
+      case 'chat': CHAT.add((this.meta[m.from] || {}).name || m.name || 'Oyuncu', m.text); break;
+      case 'revive': { const c = M.chars[m.id]; if (c && c === M.me) revive(c); break; }
+      case 'mark': { const c = M.chars[m.id]; if (c) c.mark = m.m; break; }
       case 'end': break;
     }
   },
@@ -53,7 +56,7 @@ const NET = {
     const me = M.me;
     if (this.sendT <= 0 && me) {
       this.sendT = 0.1; const w = curWeapon(me), car = me.inCar ? M.cars.indexOf(me.inCar) : -1;
-      const o = { t: 'p', id: me.id, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), yaw: +me.yaw.toFixed(3), pi: +(me.pitch || 0).toFixed(2), st: STC.indexOf(me.state), sn: me.stance, ms: +(me.moveSpeed || 0).toFixed(1), w: w ? WKEYS.indexOf(w.key) : -1, h: me.inv.helmet, v: me.inv.vest, b: me.inv.bag, al: me.alive ? 1 : 0, lean: me.lean || 0 };
+      const o = { t: 'p', id: me.id, x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), yaw: +me.yaw.toFixed(3), pi: +(me.pitch || 0).toFixed(2), st: STC.indexOf(me.state), sn: me.stance, ms: +(me.moveSpeed || 0).toFixed(1), w: w ? WKEYS.indexOf(w.key) : -1, h: me.inv.helmet, v: me.inv.vest, b: me.inv.bag, al: me.alive ? 1 : 0, lean: me.lean || 0, hp: Math.round(me.hp), kn: me.knocked ? 1 : 0 };
       if (car >= 0) { const C = me.inCar; o.car = car; o.cx = +C.x.toFixed(2); o.cz = +C.z.toFixed(2); o.cyaw = +C.yaw.toFixed(3); o.cs = +C.spd.toFixed(1); }
       this.send(o);
     }
@@ -85,7 +88,7 @@ const NET = {
   onPlayer(m) {
     const c = M.chars[m.id]; if (!c || !c.remote) return;
     c.net = { x: m.x, y: m.y, z: m.z, yaw: m.yaw, pi: m.pi, ms: m.ms }; if (!c.alive) return;
-    this.applyState(c, m.st); c.stance = m.sn; c.lean = m.lean; this.setW(c, m.w); c.inv.helmet = m.h; c.inv.vest = m.v; c.inv.bag = m.b;
+    this.applyState(c, m.st); c.stance = m.sn; c.lean = m.lean; if (m.hp != null) c.hp = m.hp; c.knocked = !!m.kn; this.setW(c, m.w); c.inv.helmet = m.h; c.inv.vest = m.v; c.inv.bag = m.b;
     if (m.car != null && M.cars[m.car]) { const C = M.cars[m.car]; C.x = m.cx; C.z = m.cz; C.yaw = m.cyaw; C.spd = m.cs; C.remote = c; c.inCar = C; C.driver = c; }
     else if (c.inCar) { c.inCar.driver = null; c.inCar.remote = null; c.inCar = null; }
   },
@@ -144,6 +147,11 @@ function roomPanel() {
   return `<div class="stat" style="text-align:center"><small>Oda kodu</small><b style="font-size:56px;letter-spacing:.12em">${esc(NET.code)}</b></div>
     <div class="row" style="margin-top:8px"><button id="rCopy">Kodu kopyala</button><button id="rLeave">Odadan çık</button></div>
     <div class="sec">Oyuncular (${NET.players.length}/4)</div><div class="list">${pl}</div>
+    <div class="row" style="margin-top:8px"><button id="rMic" class="vbtn ${VOICE.on ? 'on' : ''}">${MIC_SVG(VOICE.on)}</button><button id="rSpk" class="vbtn">${SPK_SVG(VOICE.spk)}</button></div>
+    <div class="sec">Sohbet</div><div id="roomChat" class="rchat"></div>
+    <div class="qrow">${QUICK_MSG.slice(0, 6).map(q => `<button type="button" data-qm="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <form id="rChatF" class="row"><input id="rChatIn" maxlength="140" placeholder="Mesaj yaz…" autocomplete="off"><button class="primary" style="flex:none;width:auto">Gönder</button></form>
+    ${NET.isHost ? `<div class="sec">Takım</div><div class="seg" id="rSquad"><button data-v="1" class="${S.squad !== false ? 'on' : ''}">Ekip (dost ateşi yok, yere serilip kaldırılma)</button><button data-v="0" class="${S.squad === false ? 'on' : ''}">Herkes tek</button></div>` : ''}
     ${NET.isHost ? `<p class="note">Mod ve bot ayarları Oda Ayarları'ndan. Toplam ${S.mode === 'fast' ? 50 : Math.min(100, S.botCount + 1)} kişi olacak şekilde botlar eklenir.</p><button class="primary" id="rStart" style="min-height:60px;font-size:20px">MAÇI BAŞLAT</button>` : '<p class="note">Odayı kuranın maçı başlatması bekleniyor…</p>'}`;
 }
 function roomBind() {
@@ -153,12 +161,17 @@ function roomBind() {
   const cp = $('rCopy'); if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(NET.code).then(() => toast('Kod kopyalandı', 'good'), () => toast('Kod: ' + NET.code)); } catch (e) { toast('Kod: ' + NET.code); } };
   const l = $('rLeave'); if (l) l.onclick = () => NET.leave();
   const s = $('rStart'); if (s) s.onclick = () => startRoomMatch();
+  const rm = $('rMic'); if (rm) rm.onclick = () => VOICE.toggle(); const rs = $('rSpk'); if (rs) rs.onclick = () => VOICE.toggleSpk(); VOICE.ui();
+  const cf = $('rChatF'); if (cf) cf.onsubmit = e => { e.preventDefault(); CHAT.send($('rChatIn').value); $('rChatIn').value = ''; };
+  document.querySelectorAll('#sheetBody [data-qm]').forEach(b => b.onclick = () => CHAT.send(b.dataset.qm));
+  const sq = $('rSquad'); if (sq) sq.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.squad = b.dataset.v === '1'; saveSettings(); refreshRoomUI(); };
+  CHAT.render();
 }
 function refreshRoomUI() {
   const rt = $('roomTxt'); if (rt) rt.textContent = NET.inRoom ? 'ODA ' + NET.code + ' · ' + NET.players.length + '/4' : 'ARKADAŞLA OYNA';
   const pb = $('party'); if (pb) { pb.classList.toggle('hide', !NET.inRoom); if (NET.inRoom) { let h = NET.players.map(p => { const mt = NET.meta[p.id] || {}; return `<div class="pm"><div class="ava" style="width:30px;height:30px;font-size:17px">${esc(((mt.name || p.name)[0] || '?').toUpperCase())}</div><div><b>${esc(mt.name || p.name)}${p.id === NET.id ? ' (sen)' : ''}</b><small>${p.host ? 'Kurucu' : 'Hazır'}${mt.lvl ? ' · Sv ' + mt.lvl : ''}</small></div></div>`; }).join(''); for (let i = NET.players.length; i < 4; i++) h += '<div class="pm empty" data-inv="1">+ Arkadaş davet et</div>'; pb.innerHTML = h; pb.querySelectorAll('[data-inv]').forEach(e => e.onclick = () => openSheet('room')); } }
   const st = $('btnStart'); if (st && !M.on) { st.disabled = NET.inRoom && !NET.isHost; st.textContent = NET.inRoom ? (NET.isHost ? 'BAŞLAT' : 'BEKLENİYOR') : 'BAŞLAT'; }
-  if (!$('sheet').classList.contains('hide') && sheetP === 'room') { $('sheetBody').innerHTML = roomPanel(); roomBind(); }
+  if (!$('sheet').classList.contains('hide') && sheetP === 'room') { const inp = $('rChatIn'), val = inp ? inp.value : '', foc = document.activeElement === inp; $('sheetBody').innerHTML = roomPanel(); roomBind(); if (val && $('rChatIn')) $('rChatIn').value = val; if (foc && $('rChatIn')) $('rChatIn').focus(); }
 }
 function startRoomMatch() {
   if (!NET.isHost) return;

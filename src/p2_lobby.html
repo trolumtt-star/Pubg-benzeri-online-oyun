@@ -90,6 +90,10 @@
 .set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)}
 .set label{font-size:15px}.set output{color:var(--acc2);font-weight:700;margin-left:6px}
 input[type=range]{padding:0;min-height:36px;background:none;border:0;accent-color:var(--acc)}
+
+.rchat{max-height:140px;overflow:auto;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:14px;display:grid;gap:3px}.rchat b{color:#ffd24a}.rchat .me b{color:#7fd3ff}
+.qrow{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.qrow button{min-height:34px;font-size:12px;padding:0 8px}
+.vbtn{display:flex;align-items:center;justify-content:center;gap:6px}.vbtn svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.8}.vbtn.on{background:rgba(70,160,90,.5);border-color:#7fd36b}
 input[type=checkbox]{width:26px;min-height:26px;height:26px;accent-color:var(--acc);justify-self:start}
 </style>
 <div id="sheet" class="hide"><div class="pan"><header><h2 id="sheetTitle"></h2><button id="sheetClose" aria-label="Kapat" style="width:48px;padding:0;font-size:22px">✕</button></header><div id="sheetBody"></div></div></div>

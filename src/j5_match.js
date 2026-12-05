@@ -107,6 +107,7 @@ function takeFromBox(c, box, idx, force) {
 // ---------- hasar / ölüm ----------
 function damage(t, raw, head, a, wname, fromX, fromZ, fromNet) {
   if (!t.alive || raw <= 0) return;
+  if (a && a !== t && sameTeam(a, t) && wname !== 'zone' && wname !== 'fall') return;
   if (NET.match && !fromNet && (t.remote || t.puppet)) { if (a && a !== t && (a === M.me || (a.bot && NET.isHost))) { NET.hit(t, raw, head, a, wname); if (a === M.me) { HUD.hitmark(false); SFX.hit(); } } return; }
   let d = raw;
   if (head && t.inv.helmet) d *= 1 - ARMOR[t.inv.helmet]; else if (!head && t.inv.vest && wname !== 'zone') d *= 1 - ARMOR[t.inv.vest];
@@ -115,7 +116,7 @@ function damage(t, raw, head, a, wname, fromX, fromZ, fromNet) {
   if (t.isPlayer && fromX != null) HUD.hurt(fromX, fromZ);
   if (a && a.isPlayer && t !== a) { HUD.hitmark(t.hp <= 0); SFX.hit(); }
   if (t.bot && a && a !== t && t.bot.tgt !== a && a.alive) { t.bot.alert = 3; t.bot.lookX = a.x; t.bot.lookZ = a.z; if (!t.bot.tgt || Math.random() < 0.6) botSetTarget(t, a); }
-  if (t.hp <= 0) die(t, a, wname);
+  if (t.hp <= 0) { if (canKnock(t)) knock(t, a, wname); else die(t, a, wname); }
 }
 function die(c, a, wname, fromNet, netItems) {
   if (!c.alive) return;
@@ -124,12 +125,13 @@ function die(c, a, wname, fromNet, netItems) {
   if (c.inCar) { c.inCar.driver = null; c.inCar = null; c.model.G.visible = true; }
   if (c.chute) { M.group.remove(c.chute); c.chute = null; }
   if (a && a !== c) a.kills++;
-  const wn = wname === 'left' ? 'oyundan ayrıldı' : wname === 'zone' ? 'mavi alan' : wname === 'fall' ? 'düşme' : wname === 'frag' ? 'el bombası' : wname === 'car' ? 'araç' : WEAPONS[wname] ? WEAPONS[wname].n : '';
+  const wn = wname === 'bleed' ? 'kan kaybı' : wname === 'left' ? 'oyundan ayrıldı' : wname === 'zone' ? 'mavi alan' : wname === 'fall' ? 'düşme' : wname === 'frag' ? 'el bombası' : wname === 'car' ? 'araç' : WEAPONS[wname] ? WEAPONS[wname].n : '';
   HUD.feed(a && a !== c ? a.name : null, wn, c.name, (a && a.isPlayer) || c.isPlayer);
   if (a && a.isPlayer) { SFX.kill(); HUD.msg(a.kills + ' KILL', c.name + ' elendi'); }
   if (wname !== 'left') deathBox(c, netItems); c.deathT = M.t;
+  c.knocked = false;
   if (c.isPlayer) setTimeout(() => endMatch(false, a), 1600);
-  else if (M.me && M.me.alive && M.alive <= 1) setTimeout(() => endMatch(true), 1200);
+  else if (M.me && M.me.alive && !M.chars.some(o => o.alive && !sameTeam(o, M.me) && o !== M.me)) setTimeout(() => endMatch(true), 1200);
 }
 
 // ---------- mermiler ----------

@@ -49,7 +49,14 @@ wss.on('connection', ws => {
   ws.pid = nextId++; ws.room = null; ws.alive = true;
   ws.on('pong', () => { ws.alive = true; });
   send(ws, { t: 'hello', id: ws.pid });
-  ws.on('message', raw => {
+  ws.on('message', (raw, isBinary) => {
+    if (isBinary) {
+      // sesli sohbet paketi: başına gönderenin numarasını ekleyip odadakilere aktar
+      const room = ws.room && rooms.get(ws.room); if (!room || raw.length > 12000) return;
+      const out = Buffer.allocUnsafe(raw.length + 2); out.writeUInt16BE(ws.pid & 0xffff, 0); raw.copy(out, 2);
+      for (const [id, mm] of room.members) if (id !== ws.pid && mm.ws.readyState === 1) mm.ws.send(out, { binary: true });
+      return;
+    }
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
     if (m.t === 'create') {
       leave(ws); const code = newCode();
@@ -70,6 +77,7 @@ wss.on('connection', ws => {
       const room = ws.room && rooms.get(ws.room); if (!room) return;
       if (m.t === 'start') { if (ws.pid !== room.host) return; room.started = true; }
       if (m.t === 'lobby') { if (ws.pid !== room.host) return; room.started = false; }
+      if (m.t === 'chat') m.text = String(m.text || '').slice(0, 140);
       m.from = ws.pid;
       if (m.to) { const tgt = room.members.get(m.to); if (tgt) send(tgt.ws, m); }
       else broadcast(room, m, ws.pid);
