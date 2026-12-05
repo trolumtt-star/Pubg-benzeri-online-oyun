@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Son Bölge</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#151a12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Son Bölge">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -110,6 +118,7 @@ input,select{font:16px Barlow,sans-serif;color:var(--ink);background:rgba(0,0,0,
   <div class="ltop">
     <div class="who" id="whoBtn"><div class="ava" id="ava">?</div><div><b id="pName">Oyuncu</b><small>ID <span id="pId">-</span> · Sv <span id="pLvl">1</span></small><div class="lvl"><i id="pLvlBar" style="width:0"></i></div></div></div>
     <div class="sp"></div>
+    <button class="chip hide" id="btnInstall" style="color:#ffe9a3;border-color:rgba(245,184,0,.6)">⬇ Yükle</button>
     <div class="chip hide" id="offBanner"></div>
     <div class="chip" title="Coin"><span class="coin"></span><span id="pCoins">0</span></div>
     <button id="btnSettings" class="icb" aria-label="Ayarlar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#d9c08a" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
@@ -378,7 +387,7 @@ import * as SkeletonUtils from './lib/utils/SkeletonUtils.js';
 import { mergeVertices } from './lib/utils/BufferGeometryUtils.js';
 import { Sky } from './lib/objects/Sky.js';
 window.THREE = Object.assign({}, T, { GLTFLoader, SkeletonUtils, Sky, mergeVertices });
-import('./js/game.js?v=1796489609').catch(e => { document.getElementById('bootMsg').textContent = 'Oyun yüklenemedi: ' + e.message; console.error(e); });
+import('./js/game.js?v=1796489835').catch(e => { document.getElementById('bootMsg').textContent = 'Oyun yüklenemedi: ' + e.message; console.error(e); });
 </script>
 </body>
 </html>

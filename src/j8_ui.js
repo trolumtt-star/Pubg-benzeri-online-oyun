@@ -77,6 +77,7 @@ function modeText() {
 }
 $('btnStart').onclick = () => { if (API.me && API.me.banned) { toast('Hesabın yasaklı', 'bad'); return; } SFX.init(); if (S.gyro && S.gyro !== 'off' && GYRO.supported() && !GYRO.ok) GYRO.permit(); if (NET.inRoom) { if (NET.isHost) startRoomMatch(); return; } startMatch(); };
 $('btnRoom').onclick = () => openSheet('room');
+$('btnInstall').onclick = () => doInstall();
 $('btnMode').onclick = () => openSheet('mode');
 $('btnSettings').onclick = () => openSheet('settings');
 $('whoBtn').onclick = () => openSheet('profile');
@@ -260,7 +261,17 @@ function loadAssets(step) {
   const p2 = new Promise(r => tl.load('assets/textures/grass.jpg', t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; TEX.grass = t; r(); }, undefined, () => r()));
   return Promise.all([p1, p2]).then(() => { try { initSoldierAsset(); } catch (e) { console.warn(e); ASSETS.soldier = null; } });
 }
-async function boot() {
+// uygulama olarak yükleme (PWA)
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; const b = $('btnInstall'); if (b) b.classList.remove('hide'); });
+addEventListener('appinstalled', () => { installEvt = null; const b = $('btnInstall'); if (b) b.classList.add('hide'); toast('Oyun yüklendi! Ana ekrandan açabilirsin', 'good'); });
+function regSW() { if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && NET.available()) navigator.serviceWorker.register('/sw.js').catch(e => console.warn('sw', e)); }
+async function doInstall() {
+  if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') installEvt = null; return; }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  toast(ios ? 'Safari\'de Paylaş → Ana Ekrana Ekle\'ye bas' : 'Chrome menüsü (⋮) → Uygulamayı yükle / Ana ekrana ekle');
+}
+async function boot() { regSW();
   const step = (p, m) => { $('bootBar').style.width = p + '%'; $('bootMsg').textContent = m; return new Promise(r => setTimeout(r, 30)); };
   if (!window.THREE) { $('bootMsg').textContent = '3D kütüphanesi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'; return; }
   await step(8, 'Motor başlatılıyor…'); initEngine();
