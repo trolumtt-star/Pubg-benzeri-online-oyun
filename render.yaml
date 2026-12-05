@@ -1,0 +1,10 @@
+services:
+  - type: web
+    runtime: static
+    name: son-bolge
+    buildCommand: echo "derleme gerekmiyor"
+    staticPublishPath: ./public
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache
