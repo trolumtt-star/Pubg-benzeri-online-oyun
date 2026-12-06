@@ -54,7 +54,7 @@ const VOICE = {
   onBinary(buf) {
     if (!this.spk || !SFX.ac) return; const ac = SFX.ac, dv = new DataView(buf), pid = dv.getUint16(0), u = new Uint8Array(buf, 2); if (!u.length) return;
     const ab = ac.createBuffer(1, u.length, this.rate), ch = ab.getChannelData(0); for (let i = 0; i < u.length; i++) ch[i] = this.dec(u[i]);
-    const p = this.peers[pid] || (this.peers[pid] = { next: 0, g: null }); if (!p.g) { p.g = ac.createGain(); p.g.gain.value = 1.6; p.g.connect(ac.destination); }
+    const p = this.peers[pid] || (this.peers[pid] = { next: 0, g: null }); if (!p.g) { p.g = ac.createGain(); p.g.gain.value = 1.6 * (S.voiceVol ?? 1); p.g.connect(ac.destination); }
     const s = ac.createBufferSource(); s.buffer = ab; s.connect(p.g); const t = Math.max(ac.currentTime + 0.07, p.next); if (t - ac.currentTime > 0.6) p.next = ac.currentTime + 0.07; s.start(Math.max(ac.currentTime + 0.07, p.next)); p.next = Math.max(ac.currentTime + 0.07, p.next) + ab.duration; p.speak = performance.now();
   },
   speaking(pid) { const p = pid === NET.id ? { speak: this.meSpeak } : this.peers[pid]; return p && performance.now() - (p.speak || 0) < 350; },

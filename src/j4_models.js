@@ -68,7 +68,7 @@ function makeChar(look) {
 }
 function setGear(c) { c.gearV = (c.gearV || 0) + 1; }
 function animLite(c) {
-  const m = c.model; m.G.position.set(c.x, c.y, c.z); m.G.rotation.set(0, c.yaw, 0);
+  const m = c.model; m.G.position.set(c.x, c.y, c.z); const air = c.state === 'fall' || c.state === 'chute'; m.G.rotation.set(0, air && c.airYaw != null ? c.airYaw : c.yaw, air ? -(c.bank || 0) : 0, 'YXZ');
   if (!c.alive) { m.G.rotation.x = -Math.PI / 2; m.G.position.y += 0.2; }
   else if (c.state === 'fall') m.G.rotation.x = 1.2;
   else if (c.stance === 2) { m.G.rotation.x = Math.PI / 2; m.G.position.x -= Math.sin(c.yaw) * 0.9; m.G.position.z -= Math.cos(c.yaw) * 0.9; m.G.position.y += 0.15; }

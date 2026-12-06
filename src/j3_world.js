@@ -24,8 +24,8 @@ function stdMat(o) {
 function mat(c) { if (!MATS[c]) MATS[c] = stdMat({ color: c, roughness: 0.75 }); return MATS[c]; }
 function applyQuality() {
   const dpr = window.devicePixelRatio || 1;
-  renderer.setPixelRatio(S.quality === 'low' ? Math.min(dpr, 1) * 0.75 : S.quality === 'mid' ? Math.min(dpr, 1.35) : Math.min(dpr, 2));
-  renderer.shadowMap.enabled = S.quality !== 'low';
+  renderer.setPixelRatio((S.quality === 'low' ? Math.min(dpr, 1) * 0.75 : S.quality === 'mid' ? Math.min(dpr, 1.35) : Math.min(dpr, 2)) * clamp(S.res || 1, 0.5, 1));
+  renderer.shadowMap.enabled = S.quality !== 'low' && S.shadows !== false;
   if (sun) { sun.castShadow = S.quality !== 'low'; const ms = S.quality === 'high' ? 2048 : 1024; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } const r = S.quality === 'high' ? 70 : 42, sc = sun.shadow.camera; sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.updateProjectionMatrix(); }
   if (scene && scene.fog) { scene.fog.near = S.viewDist * 0.3; scene.fog.far = S.viewDist; }
   camera.far = S.viewDist + 500; camera.updateProjectionMatrix();
@@ -146,9 +146,21 @@ function groundH(x, z) {
 function floorAt(x, z, y) {
   let g = groundH(x, z);
   const b = buildingAt(x, z);
-  if (b) { if (y >= b.roof - 0.6) g = Math.max(g, b.roof); else g = Math.max(g, b.y); }
+  if (b) {
+    if (y >= b.roof - 0.6) return Math.max(g, b.roof);
+    let f = b.y;
+    if (b.lvl) {
+      // merdiven: rampa yüksekliği (basamak yüksekliğinden alçaksa basılır)
+      const s = b.stair, sh = stairH(b, x, z);
+      if (sh != null && sh <= y + 0.65) f = Math.max(f, sh);
+      if (y >= b.lvl - 0.65 && !inStair(b, x, z, 0)) f = Math.max(f, b.lvl);
+    }
+    g = Math.max(g, f);
+  }
   return g;
 }
+function inStair(b, x, z, m) { const s = b.stair; if (!s) return false; const u = s.ax === 'x' ? x : z, v = s.ax === 'x' ? z : x; return u > s.u0 - 0.1 - m && u < s.u1 + m && v > s.v0 - 0.05 - m && v < s.v1 + 0.1 + m; }
+function stairH(b, x, z) { const s = b.stair; if (!s) return null; const u = s.ax === 'x' ? x : z, v = s.ax === 'x' ? z : x; if (v < s.v0 - 0.05 || v > s.v1 + 0.05 || u < s.u0 - 0.3 || u > s.u1 + 0.05) return null; return s.y0 + (s.y1 - s.y0) * clamp((u - s.u0) / (s.u1 - s.u0), 0, 1); }
 function buildingAt(x, z) {
   for (const id of cellList(WGRID, x, z, 16)) { const w = WALLS[id]; if (w.b != null) { const b = BUILD[w.b]; if (Math.abs(x - b.x) < b.w / 2 && Math.abs(z - b.z) < b.d / 2) return b; } }
   return null;
@@ -183,7 +195,8 @@ function genLayout() {
       if (R() < 0.5) [w, d] = [d, w];
       const a = R() * Math.PI * 2, rad = Math.sqrt(R()) * T.r * 0.78, x = T.x + Math.cos(a) * rad, z = T.z + Math.sin(a) * rad;
       if (!ok(x, z, w, d, 6)) continue;
-      rects.push({ x, z, w, d, y: T.base, h: big ? 5.5 : 3.2, mil: !!T.mil, barn: !!T.farm && big, town: T.name, brick: R() < 0.35 }); n++;
+      const two = !big && !T.mil && Math.min(w, d) >= 8 && R() < 0.5;
+      rects.push({ x, z, w, d, y: T.base, h: big ? 5.5 : two ? 6.4 : 3.2, two, mil: !!T.mil, barn: !!T.farm && big, town: T.name, brick: R() < 0.35 }); n++;
     }
   }
   let solo = 0, tries = 0;
@@ -213,11 +226,27 @@ function genLayout() {
         b.door = isZ ? { x: c, z: fixed, nx, nz, w: dw } : { x: fixed, z: c, nx, nz, w: dw };
       } else mk(a0, a1, y0, y1);
       // pencere konumları (dekor)
-      if (!q.mil) { const nw = Math.max(1, Math.floor(len / 3.6)); for (let k = 0; k < nw; k++) { const u = a0 + (k + 0.5) * len / nw; b.wins.push({ isZ, fixed, nx, nz, u }); } }
+      if (!q.mil) { const nw = Math.max(1, Math.floor(len / 3.6)); for (let k = 0; k < nw; k++) { const u = a0 + (k + 0.5) * len / nw; b.wins.push({ isZ, fixed, nx, nz, u, lv: 0 }); if (q.two) b.wins.push({ isZ, fixed, nx, nz, u, lv: 1 }); } }
     });
     addWallBox(x0 - 0.2, x1 + 0.2, y1, y1 + 0.25, z0 - 0.2, z1 + 0.2, { b: bi, roof: true });
+    // iki katlı ev: ara kat döşemesi + iç merdiven (kapının olmadığı duvar boyunca)
+    if (q.two) {
+      const lvl = y0 + 3.2, ax = q.w >= q.d ? 'x' : 'z', L = 4.4, SW = 1.15, ins = t / 2 + 0.05;
+      const doorFace = side; // 0: z1, 1: z0, 2: x1, 3: x0
+      let st;
+      if (ax === 'x') { const atZ0 = doorFace !== 1, v0 = atZ0 ? z0 + ins : z1 - ins - SW, u0 = x0 + ins + 1.2; st = { ax, u0, u1: u0 + L, v0, v1: v0 + SW }; }
+      else { const atX0 = doorFace !== 3, v0 = atX0 ? x0 + ins : x1 - ins - SW, u0 = z0 + ins + 1.2; st = { ax, u0, u1: u0 + L, v0, v1: v0 + SW }; }
+      st.y0 = y0; st.y1 = lvl; b.stair = st; b.lvl = lvl; b.slabs = [];
+      const [hx0, hx1, hz0, hz1] = ax === 'x' ? [st.u0 - 0.1, st.u1, st.v0 - 0.05, st.v1 + 0.1] : [st.v0 - 0.05, st.v1 + 0.1, st.u0 - 0.1, st.u1];
+      const rx0 = x0 + t / 2, rx1 = x1 - t / 2, rz0 = z0 + t / 2, rz1 = z1 - t / 2;
+      for (const [a0, a1, c0, c1] of [[rx0, hx0, rz0, rz1], [hx1, rx1, rz0, rz1], [hx0, hx1, rz0, hz0], [hx0, hx1, hz1, rz1]]) {
+        if (a1 - a0 < 0.05 || c1 - c0 < 0.05) continue;
+        addWallBox(a0, a1, lvl - 0.22, lvl, c0, c1, { b: bi, roof: true, slab: true }); b.slabs.push([a0, a1, c0, c1]);
+      }
+    }
     const ns = q.mil ? 5 + Math.floor(R() * 4) : 3 + Math.floor(R() * 3);
     for (let k = 0; k < ns; k++) b.spots.push({ x: q.x + rr(-q.w / 2 + 1, q.w / 2 - 1), z: q.z + rr(-q.d / 2 + 1, q.d / 2 - 1) });
+    if (q.two) for (let k = 0; k < 3; k++) { const sx = q.x + rr(-q.w / 2 + 1, q.w / 2 - 1), sz = q.z + rr(-q.d / 2 + 1, q.d / 2 - 1); if (!inStair(b, sx, sz, 0.6)) b.spots.push({ x: sx, z: sz, y: b.lvl, up: true }); }
     BUILD.push(b);
   });
   // aksesuarlar: konteyner, kasa, varil, kum torbası, çit
@@ -321,13 +350,24 @@ function buildBuildings() {
     roof.push(P(GEO.box, b.x, b.roof - 0.125, b.z, b.w + 0.5, 0.25, b.d + 0.5, b.mil ? '#5a5f52' : b.barn ? '#4a4a4a' : '#7a6a60'));
     if (!b.mil && !b.barn) { for (const [dx, dz, sx, sz] of [[0, b.d / 2 + 0.2, b.w + 0.5, 0.15], [0, -b.d / 2 - 0.2, b.w + 0.5, 0.15], [b.w / 2 + 0.2, 0, 0.15, b.d + 0.5], [-b.w / 2 - 0.2, 0, 0.15, b.d + 0.5]]) trim.push(P(GEO.box, b.x + dx, b.roof + 0.25, b.z + dz, sx, 0.5, sz, '#d8d4cc')); }
     floor.push(P(GEO.box, b.x, b.y - 0.1, b.z, b.w - 0.1, 0.2, b.d - 0.1, b.mil ? '#8a8a84' : '#a07850'));
+    if (b.lvl) {
+      for (const [a0, a1, c0, c1] of b.slabs) { floor.push(P(GEO.box, (a0 + a1) / 2, b.lvl - 0.11, (c0 + c1) / 2, a1 - a0, 0.22, c1 - c0, '#9a7448')); }
+      // basamaklar + korkuluk + kat arası şerit (dışta)
+      const s = b.stair, n = 14, run = (s.u1 - s.u0) / n, rise = (s.y1 - s.y0) / n, vc = (s.v0 + s.v1) / 2, vw = s.v1 - s.v0;
+      for (let i = 0; i < n; i++) { const uc = s.u0 + run * (i + 0.5), top = s.y0 + rise * (i + 1), hgt = Math.max(0.1, top - s.y0);
+        floor.push(s.ax === 'x' ? P(GEO.box, uc, s.y0 + hgt / 2, vc, run + 0.01, hgt, vw, '#8a6a46') : P(GEO.box, vc, s.y0 + hgt / 2, uc, vw, hgt, run + 0.01, '#8a6a46')); }
+      const rv = s.v0 < (s.ax === 'x' ? b.z : b.x) ? s.v1 + 0.05 : s.v0 - 0.05, ul = s.u1 - s.u0, ang = Math.atan2(s.y1 - s.y0, ul), len = Math.hypot(ul, s.y1 - s.y0);
+      const rail = P(GEO.box, s.ax === 'x' ? (s.u0 + s.u1) / 2 : rv, (s.y0 + s.y1) / 2 + 0.95, s.ax === 'x' ? rv : (s.u0 + s.u1) / 2, s.ax === 'x' ? len : 0.06, 0.06, s.ax === 'x' ? 0.06 : len, '#4a3a2a');
+      trim.push(rail);
+      for (const [dx, dz, sx, sz] of [[0, b.d / 2 + 0.17, b.w + 0.1, 0.1], [0, -b.d / 2 - 0.17, b.w + 0.1, 0.1], [b.w / 2 + 0.17, 0, 0.1, b.d + 0.1], [-b.w / 2 - 0.17, 0, 0.1, b.d + 0.1]]) trim.push(P(GEO.box, b.x + dx, b.lvl - 0.1, b.z + dz, sx, 0.2, sz, '#d8d4cc'));
+    }
     roof.push(P(GEO.box, b.x, b.y - 1.2, b.z, b.w + 0.3, 2, b.d + 0.3, '#8a8478'));
     // kapı kasası
     if (b.door) { const d = b.door, isZ = d.nz !== 0, hgt = b.mil || b.barn ? 3.4 : 2.3; for (const s of [-1, 1]) trim.push(P(GEO.box, isZ ? d.x + s * (d.w / 2 + 0.06) : d.x + d.nx * 0.05, b.y + hgt / 2, isZ ? d.z + d.nz * 0.05 : d.z + s * (d.w / 2 + 0.06), isZ ? 0.12 : 0.42, hgt, isZ ? 0.42 : 0.12, '#5a4636')); trim.push(P(GEO.box, isZ ? d.x : d.x + d.nx * 0.05, b.y + hgt + 0.06, isZ ? d.z + d.nz * 0.05 : d.z, isZ ? d.w + 0.24 : 0.42, 0.12, isZ ? 0.42 : d.w + 0.24, '#5a4636')); }
     // pencereler: çerçeve + cam + denizlik
     for (const w of b.wins) {
-      const out = 0.16, x = w.isZ ? w.u : w.fixed + w.nx * out, z = w.isZ ? w.fixed + w.nz * out : w.u, y = b.y + 1.55;
-      if (b.door && Math.abs(b.door.x - x) < 1.6 && Math.abs(b.door.z - z) < 1.6) continue;
+      const out = 0.16, x = w.isZ ? w.u : w.fixed + w.nx * out, z = w.isZ ? w.fixed + w.nz * out : w.u, y = b.y + 1.55 + (w.lv || 0) * 3.2;
+      if (!w.lv && b.door && Math.abs(b.door.x - x) < 1.6 && Math.abs(b.door.z - z) < 1.6) continue;
       const W2 = 1.2, H2 = 1.1, ax = w.isZ ? 1 : 0, az = w.isZ ? 0 : 1, fr = '#efece4';
       glass.push(P(GEO.box, x, y, z, ax ? W2 : 0.04, H2, az ? W2 : 0.04, '#ffffff'));
       for (const s of [-1, 1]) { trim.push(P(GEO.box, x + ax * s * W2 / 2, y, z + az * s * W2 / 2, ax ? 0.08 : 0.1, H2 + 0.08, az ? 0.08 : 0.1, fr)); trim.push(P(GEO.box, x, y + s * H2 / 2, z, ax ? W2 + 0.08 : 0.1, 0.08, az ? W2 + 0.08 : 0.1, fr)); }

@@ -68,7 +68,14 @@ const _right = new THREE.Vector3(), _fwd = new THREE.Vector3(), _up = new THREE.
 const HELM_COL = ['#000', '#7a8060', '#3e4a32', '#232527'], VEST_COL = ['#000', '#6f6a55', '#4a5236', '#2a2c2e'];
 function poseSoldier(s, c, dt) {
   const R = s.root, b = s.b, alive = c.alive !== false, st = c.state || 'ground';
-  R.position.set(c.x, c.y, c.z); R.rotation.set(0, c.yaw, 0);
+  const air = st === 'fall' || st === 'chute';
+  if (air) {
+    // gövde gidiş yönüne bakar (yerel oyuncuda fizikten, uzaktakilerde hareketten)
+    if (c.airYaw != null) s.airY = c.airYaw;
+    else { const mx = c.x - s.px, mz = c.z - s.pz; if (mx * mx + mz * mz > 0.002) s.airY = angLerp(s.airY != null ? s.airY : c.yaw, Math.atan2(mx, mz), Math.min(1, dt * 3)); }
+  } else s.airY = null;
+  const fyaw = air && s.airY != null ? s.airY : c.yaw;
+  R.position.set(c.x, c.y, c.z); R.rotation.set(0, fyaw, air ? -(c.bank || 0) : 0, 'YXZ');
   // görünüm rengi ve teçhizat
   const lk = c.look || {}, tint = (lk.top || '') + (lk.bot || '') + (lk.camo || '') + (c.id || 0);
   if (s.tint !== tint) { s.tint = tint; dressSoldier(s, lk, c.id || 0); }
@@ -91,11 +98,11 @@ function poseSoldier(s, c, dt) {
   s.act.Walk.timeScale = clamp(sp / 1.6, 0.55, 2.1) * (crouch ? 0.85 : 1) * (back ? -1 : 1); s.act.Run.timeScale = clamp(sp / 6, 0.85, 1.3);
   if (alive) s.mixer.update(dt);
   R.updateMatrixWorld(true);
-  const yaw = c.yaw; _fwd.set(Math.sin(yaw), 0, Math.cos(yaw)); _right.set(-Math.cos(yaw), 0, Math.sin(yaw));
+  const yaw = fyaw; _fwd.set(Math.sin(yaw), 0, Math.cos(yaw)); _right.set(-Math.cos(yaw), 0, Math.sin(yaw));
   if (s.gun) s.gun.visible = alive && st === 'ground' && !c.inCar && !c.holster && !(c.emote > 0);
   if (!alive) { R.rotation.x = -Math.PI / 2; R.position.addScaledVector(_fwd, 0.9); R.position.y += 0.15; R.updateMatrixWorld(true); return; }
   if (st === 'fall' || st === 'chute') {
-    if (st === 'fall') { R.rotation.x = 1.25; R.updateMatrixWorld(true); }
+    if (st === 'fall') { R.rotation.x = 1.25; R.updateMatrixWorld(true); } else { R.rotation.x = -0.08; R.updateMatrixWorld(true); }
     const sh = b.Spine2.getWorldPosition(_tmp2);
     if (st === 'fall') { ik2(b.RightArm, b.RightForeArm, b.RightHand, _tmp.copy(sh).addScaledVector(_right, 0.75).addScaledVector(_fwd, 0.2), _tmp2.copy(sh).addScaledVector(_fwd, -1)); ik2(b.LeftArm, b.LeftForeArm, b.LeftHand, _tmp.copy(b.Spine2.getWorldPosition(_tmp2)).addScaledVector(_right, -0.75).addScaledVector(_fwd, 0.2), _tmp2.addScaledVector(_fwd, -1)); }
     else { ik2(b.RightArm, b.RightForeArm, b.RightHand, _tmp.copy(sh).addScaledVector(_right, 0.32).setY(sh.y + 0.75), _tmp2.copy(sh).addScaledVector(_right, 1)); ik2(b.LeftArm, b.LeftForeArm, b.LeftHand, _tmp.copy(b.Spine2.getWorldPosition(_tmp2)).addScaledVector(_right, -0.32).setY(_tmp2.y + 0.75), _tmp2.addScaledVector(_right, -1)); }
@@ -126,14 +133,21 @@ function poseSoldier(s, c, dt) {
   const W = WEAPONS[s.gunKey], pis = W.t === 'pis', G = s.gunH, sh = b.RightArm.getWorldPosition(_tmp2);
   R.worldToLocal(sh);
   const combat = c.aiming || (M.t - (c.lastShot || -9) < 1.4) || (c.bot && c.bot.tgt && c.bot.los) || c.isPlayer && IN.fire;
-  const gp = s.gp, k = Math.min(1, dt * 10); let tx, ty, tz, rx, ry, rz;
-  if (prone) { tx = -0.1; ty = 1.55; tz = -0.32; rx = -Math.PI / 2; ry = 0; rz = 0; }
-  else if (combat || pis && !(sp > 4.8)) { tx = sh.x * 0.6; ty = sh.y - (pis ? 0.12 : 0.06); tz = sh.z + (pis ? 0.42 : 0.12); rx = -pitch * (c.aiming ? 1 : 0.9); ry = 0; rz = c.lean ? -c.lean * 0.25 : 0; }
-  else if (sp > 4.8 && !crouch) { tx = sh.x * 0.15; ty = sh.y - 0.2; tz = sh.z + 0.2; rx = -0.75; ry = 0.85; rz = -0.35; }
-  else { tx = sh.x * 0.5; ty = sh.y - 0.14; tz = sh.z + 0.12; rx = 0.42 - pitch * 0.4; ry = 0.18; rz = 0; }
+  // silah gerçek boyutta (model büyük çizildi) — dipçik omuza, kabza ele
+  const gs = pis ? 0.55 : 0.68, butt = pis ? 0 : 0.41 * gs;
+  const gp = s.gp, k = Math.min(1, dt * 12); let tx, ty, tz, rx, ry, rz;
+  const sprint = sp > 4.8 && !crouch;
+  if (prone) { tx = -0.1; ty = 1.5; tz = -0.45; rx = -Math.PI / 2; ry = 0; rz = 0; }
+  else if (pis) {
+    if (combat) { tx = sh.x * 0.35; ty = sh.y - 0.1; tz = sh.z + 0.4; rx = -pitch; ry = 0.04; rz = 0; }
+    else { tx = sh.x * 0.6; ty = sh.y - 0.42; tz = sh.z + 0.26; rx = 0.95; ry = 0.1; rz = 0; }
+  }
+  else if (combat) { tx = sh.x + 0.07; ty = sh.y - 0.07; tz = sh.z + 0.06; rx = -pitch; ry = 0.02; rz = c.lean ? -c.lean * 0.25 : 0; }
+  else if (sprint) { tx = sh.x + 0.06; ty = sh.y - 0.2; tz = sh.z + 0.06; rx = 0.6; ry = 0.75; rz = 0.35; }
+  else { tx = sh.x + 0.05; ty = sh.y - 0.14; tz = sh.z + 0.05; rx = 0.5 - pitch * 0.3; ry = 0.34; rz = 0.22; }
   gp.x = lerp(gp.x, tx, k); gp.y = lerp(gp.y, ty, k); gp.z = lerp(gp.z, tz, k); gp.rx = lerp(gp.rx, rx, k); gp.ry = lerp(gp.ry, ry, k); gp.rz = lerp(gp.rz, rz, k);
   G.position.set(gp.x, gp.y, gp.z); G.rotation.set(gp.rx, gp.ry, gp.rz, 'YXZ');
-  s.gun.position.set(0, 0, pis ? 0 : 0.22); G.updateMatrixWorld(true);
+  s.gun.scale.setScalar(gs); s.gun.position.set(0, 0, butt); G.updateMatrixWorld(true);
   const gripR = s.gun.localToWorld(_tmp.set(0, -0.07, pis ? -0.01 : 0.01));
   ik2(b.RightArm, b.RightForeArm, b.RightHand, gripR, _p.copy(b.RightArm.getWorldPosition(_tmp2)).addScaledVector(_right, 0.9).addScaledVector(_fwd, -0.3).add(_d.set(0, -0.8, 0)));
   const gripL = s.gun.localToWorld(_tmp.set(pis ? 0.03 : 0, pis ? -0.06 : -0.03, pis ? 0.0 : (W.t === 'smg' ? 0.2 : 0.38)));

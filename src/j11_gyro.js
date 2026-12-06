@@ -66,8 +66,7 @@ function gyroPanel() {
     <div class="set"><label>Dikey ters</label><input type="checkbox" data-chk="gyroInvY" ${S.gyroInvY ? 'checked' : ''}></div>
     <div class="note" id="gyroInfo">${r ? `Son kalibrasyon: ${r.hz} Hz veri hızı · kayma ${r.drift}°/sn · gürültü ${r.noise}°/sn` : 'Henüz kalibre edilmedi.'}</div>
     <button id="gyroCal" class="primary" style="margin-top:8px">Kalibre et (telefonu düz yere koy)</button>
-    <p class="note">Gecikme telafisi nişangahı elinin gideceği yere önden götürür. Nişangah hedefi geçip geri dönüyorsa düşür, hâlâ geride kalıyorsa artır.</p>
-    <div class="set"><label>FPS göster</label><input type="checkbox" data-chk="showFps" ${S.showFps ? 'checked' : ''}></div>`;
+    <p class="note">Gecikme telafisi nişangahı elinin gideceği yere önden götürür. Nişangah hedefi geçip geri dönüyorsa düşür, hâlâ geride kalıyorsa artır.</p>`;
 }
 function gyroBind(B) {
   const b = $('gyroCal'); if (!b) return;

@@ -42,7 +42,7 @@ function layoutHUD() {
     rect[id] = [l, t, dd, dd]; rcLeft = Math.min(rcLeft, l);
   }
   // --- sol üst: harita, daralma, akış
-  const m = Math.round(clamp(H * 0.3, 88, 150));
+  const m = Math.round(clamp(H * 0.3 * (S.mmSize || 1), 70, 190));
   place($('mm'), { left: 10 + L, top: 10 + T, width: m, height: m });
   const zTop = 10 + T + m + 6;
   place($('zoneMsg'), { left: 10 + L, top: zTop, 'max-width': Math.max(150, W * 0.3) });
@@ -98,8 +98,35 @@ function layoutHUD() {
   place($('prompt'), { top: pTop });
   place($('act'), { top: Math.min(H * 0.58, pTop - 44) });
   place($('planeUI'), { right: 18 + R, bottom: Math.max(H * 0.3, 90 * k + B) });
+  applyCustomLay(W, H); applyHudPrefs();
 }
 let layT = 0;
 function queueLayout() { clearTimeout(layT); layT = setTimeout(layoutHUD, 60); }
 addEventListener('resize', queueLayout);
 addEventListener('orientationchange', () => setTimeout(layoutHUD, 300));
+
+// kullanıcı düzeni (Ayarlar → Düzeni özelleştir): her buton için kaydırma ve boyut
+function applyCustomLay(W, H) {
+  const L = S.lay || {};
+  for (const id in L) {
+    const o = L[id], el = $(id); if (!el || !o) continue;
+    if (id === 'bot') { const cx = parseFloat(el.style.left) || W / 2, bt = parseFloat(el.style.bottom) || 8; const sc = parseFloat((el.style.transform.match(/scale\(([\d.]+)/) || [0, 1])[1]); place(el, { left: cx + o.dx * W, bottom: bt - o.dy * H, transform: `translateX(-50%) scale(${(sc * (o.s || 1)).toFixed(3)})` }); continue; }
+    const l = parseFloat(el.style.left), t = parseFloat(el.style.top); if (isNaN(l) || isNaN(t)) continue;
+    const w = parseFloat(el.style.width) || el.offsetWidth, h = parseFloat(el.style.height) || el.offsetHeight, s = o.s || 1;
+    const nw = w * s, nh = h * s, nl = clamp(l + o.dx * W - (nw - w) / 2, 0, W - nw), nt = clamp(t + o.dy * H - (nh - h) / 2, 0, H - nh);
+    place(el, { left: nl, top: nt, width: nw, height: nh });
+    if (LAY.rect[id]) LAY.rect[id] = [nl, nt, nw, nh];
+  }
+}
+function applyHudPrefs() {
+  const t = $('touch'); if (t) t.style.setProperty('--ba', S.btnAlpha ?? 0.9);
+  const f = $('feed'); if (f) f.style.visibility = S.killFeed === false ? 'hidden' : '';
+}
+// hasar sayıları
+const _dn = new THREE.Vector3();
+function dmgNum(t, d, head) {
+  _dn.set(t.x, t.y + (t.stance === 2 ? 0.6 : 1.9), t.z).project(camera); if (_dn.z > 1) return;
+  const e = document.createElement('div'); e.className = 'dmgn' + (head ? ' hd' : ''); e.textContent = Math.round(d);
+  e.style.left = ((_dn.x + 1) / 2 * innerWidth + rnd(-14, 14)) + 'px'; e.style.top = ((1 - _dn.y) / 2 * innerHeight) + 'px';
+  $('hud').appendChild(e); setTimeout(() => e.remove(), 900);
+}

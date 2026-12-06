@@ -24,7 +24,7 @@ function bindInput() {
   joy.addEventListener('pointerdown', e => { IN.touch = true; SFX.init(); IN.joy = { id: e.pointerId, x: e.clientX, y: e.clientY }; joy.setPointerCapture(e.pointerId); jb.style.display = 'block'; const jr = joy.getBoundingClientRect(); jb.style.left = (e.clientX - jr.left) + 'px'; jb.style.top = (e.clientY - jr.top) + 'px'; });
   joy.addEventListener('pointermove', e => {
     if (!IN.joy || e.pointerId !== IN.joy.id) return; let dx = e.clientX - IN.joy.x, dy = e.clientY - IN.joy.y; const d = Math.hypot(dx, dy), R = 55;
-    IN.sprint = d > R * 1.25 && dy < -R * 0.8; if (d > R) { dx *= R / d; dy *= R / d; }
+    IN.sprint = S.autoSprint && d > R * 1.25 && dy < -R * 0.8; if (d > R) { dx *= R / d; dy *= R / d; }
     IN.mx = dx / R; IN.mz = -dy / R; jk.style.transform = `translate(${dx}px,${dy}px)`; jb.classList.toggle('sprint', IN.sprint);
   });
   const jEnd = e => { if (!IN.joy || e.pointerId !== IN.joy.id) return; IN.joy = null; IN.mx = IN.mz = 0; IN.sprint = false; jk.style.transform = ''; jb.style.display = 'none'; };
@@ -42,7 +42,12 @@ function bindInput() {
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   }
   const tap = (id, f) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SFX.init(); f(); });
-  tap('tAim', () => { IN.aim = !IN.aim; }); tap('tJump', () => IN.E.add('jump')); tap('tCrouch', () => IN.E.add('crouch')); tap('tProne', () => IN.E.add('prone'));
+  { // nişan: dokun (aç/kapa), basılı tut, ya da karma (kısa dokunuş aç/kapa, uzun basış basılı)
+    const ab = $('tAim'); let downT = 0, was = false;
+    ab.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SFX.init(); downT = performance.now(); was = IN.aim; if (S.aimMode === 'tap') IN.aim = !IN.aim; else IN.aim = true; ab.setPointerCapture(e.pointerId); });
+    const aUp = () => { if (!downT) return; const held = performance.now() - downT > 280; downT = 0; if (S.aimMode === 'hold') IN.aim = false; else if (S.aimMode === 'mixed') IN.aim = held ? false : !was; };
+    ab.addEventListener('pointerup', aUp); ab.addEventListener('pointercancel', aUp);
+  } tap('tJump', () => IN.E.add('jump')); tap('tCrouch', () => IN.E.add('crouch')); tap('tProne', () => IN.E.add('prone'));
   tap('tReload', () => IN.E.add('reload')); tap('tBag', () => IN.E.add('inv'));
   tap('tView', () => IN.E.add('view')); tap('tAct', () => IN.E.add('use')); tap('tMode', () => IN.E.add('mode')); tap('tLeanL', () => IN.E.add('leanL')); tap('tLeanR', () => IN.E.add('leanR'));
   $('hMic').onclick = () => VOICE.toggle(); $('hSpk').onclick = () => VOICE.toggleSpk(); $('hChat').onclick = () => CHAT.open(); VOICE.ui();
@@ -81,7 +86,10 @@ function playerUpd(dt) {
   const c = M.me; if (!c.alive) return;
   const w = curWeapon(c), aiming = IN.aim && w && c.state === 'ground' && !c.swim && !c.inCar && c.healT <= 0;
   const scope = aiming ? w.att.scope : null, zoom = scope ? ITEMS[scope].zoom : 1;
-  const sens = (aiming ? (zoom >= 2 ? S.scopeSens / Math.sqrt(zoom) : S.adsSens) : S.sens) * 0.0032;
+  const sk = aiming ? ({ reddot: S.sensRd, x2: S.sens2 / 2, x4: S.sens4 / 4, x8: S.sens8 / 8 }[scope] || S.adsSens) : S.sens;
+  // nişan yardımı: düşman nişangaha yakınken bakış biraz yavaşlar (dokunmatik)
+  const assist = S.aimAssist && IN.touch && w && !CHEAT.active('aim') ? CHEAT.pick(c, WEAPONS[w.key], aiming ? 5 / zoom : 7, true) : null;
+  const sens = sk * (IN.fire ? S.fireSens : 1) * (assist ? 0.62 : 1) * 0.0032;
   c.yaw -= IN.ldx * sens; c.pitch = clamp(c.pitch - IN.ldy * sens * (S.invertY ? -1 : 1), -1.35, 1.35); IN.ldx = IN.ldy = 0;
   GYRO.apply(c, dt, aiming, zoom);
   c.aiming = aiming;
@@ -94,6 +102,7 @@ function playerUpd(dt) {
   if (!IN.joy) { const k = IN.keys; IN.mz = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0); IN.mx = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0); IN.sprint = k.has('ShiftLeft') || k.has('ShiftRight'); }
   const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), rx = -Math.cos(c.yaw), rz = Math.sin(c.yaw);
   let wx = fx * IN.mz + rx * IN.mx, wz = fz * IN.mz + rz * IN.mx; const wl = Math.hypot(wx, wz); if (wl > 1) { wx /= wl; wz /= wl; }
+  if (INTRO.active() && (IN.E.size || IN.fire || IN.ldx || IN.ldy)) { INTRO.skip(); IN.E.clear(); }
   if (c.state === 'plane') { if (edge('jump')) jump(c); IN.E.clear(); return; }
   if (c.state === 'fall' || c.state === 'chute') { if (edge('jump') && c.state === 'fall') openChute(c); updAir(c, dt, wx, wz, IN.mz > 0.3 ? 1 : 0); IN.E.clear(); return; }
   if (c.inCar) { carDrive(c.inCar, dt); if (edge('use')) exitCar(c); IN.E.clear(); return; }
@@ -102,7 +111,8 @@ function playerUpd(dt) {
   if (edge('prone') && !c.knocked) c.stance = c.stance === 2 ? 0 : 2;
   if (edge('leanL')) c.lean = c.lean === -1 ? 0 : -1; if (edge('leanR')) c.lean = c.lean === 1 ? 0 : 1;
   const grounded = Math.abs(c.y - floorAt(c.x, c.z, c.y + 0.5)) < 0.08;
-  if (edge('jump') && !c.knocked) { if (c.stance) c.stance = 0; else if (grounded && !c.swim) c.vy = 5.2; }
+  if (edge('jump') && !c.knocked) { if (c.stance) c.stance = 0; else if (grounded && !c.swim) c.vy = CHEAT.active('jump') ? 11 : 5.2; }
+  if (CHEAT.active('fly') && (IN.keys.has('Space') || edge('jump') || $('tJump').classList.contains('on'))) { c.vy = Math.max(c.vy, 7); }
   // silah
   for (let s = 0; s < 3; s++) if (edge('s' + s) && c.inv.w[s] && c.inv.cur !== s) { c.inv.cur = s; c.reloadT = 0; setGear(c); SFX.click(); }
   if (edge('holster')) { c.holster = !c.holster; }
@@ -116,7 +126,7 @@ function playerUpd(dt) {
   // hız
   let spd = c.knocked ? 0.7 : c.stance === 2 ? 1.1 : c.stance === 1 ? 2.5 : 4.3;
   const sprint = IN.sprint && IN.mz > 0.5 && !aiming && !IN.fire && c.stance === 0 && c.healT <= 0;
-  if (sprint) spd = 6.4; if (aiming) spd *= 0.65; if (c.swim) spd = 2.4; if (c.healT > 0) spd = Math.min(spd, 1.4); if (c.boost > 60) spd *= 1.06;
+  if (sprint) spd = 6.4; if (aiming) spd *= 0.65; if (c.swim) spd = 2.4; if (c.healT > 0) spd = Math.min(spd, 1.4); if (c.boost > 60) spd *= 1.06; spd *= CHEAT.speedMul();
   if (c.reloadT > 0 && sprint) c.reloadT = 0;
   const ox = c.x, oz = c.z; c.x += wx * spd * dt; c.z += wz * spd * dt; c.hitWall = false; collide(c, 0.35);
   if (c.swim === false && groundH(c.x, c.z) < -1.2 && c.stance === 2) c.stance = 0;
@@ -125,6 +135,7 @@ function playerUpd(dt) {
   c.moveSpeed = Math.hypot(c.x - ox, c.z - oz) / dt;
   stepT -= dt; if (c.moveSpeed > 1.5 && stepT <= 0) { stepT = sprint ? 0.3 : 0.45; SFX.step(0.07, 0, !!buildingAt(c.x, c.z) || roadDist(c.x, c.z) < 4); if (c.stance === 0) noise(c.x, c.z, sprint ? 32 : 16, c); }
   // ateş
+  CHEAT.aimbot(c, dt, w ? WEAPONS[w.key] : null, IN.fire, aiming);
   if (IN.fire && w && !c.swim && !c.holster && !c.knocked && !(c.revT > 0)) playerFire(c, w);
   IN.fireE = false;
   if (!IN.fire && c.recoil > 0) { const r = Math.min(c.recoil, dt * 0.9); c.pitch -= r; c.recoil -= r; }
@@ -137,17 +148,19 @@ function playerFire(c, w) {
   if (c.healT > 0) { c.healT = 0; c.healK = null; }
   if (c.reloadT > 0) { if (w.mag > 0 && IN.fireE) c.reloadT = 0; else return; }
   if (w.mag <= 0) { if (IN.fireE && !startReload(c)) { SFX.click(); toast('Mermi yok'); } return; }
-  if (M.t - c.lastShot < W.iv) return; if (w.mode === 'single' && !IN.fireE) return;
-  c.lastShot = M.t; w.mag--; c.holster = false;
+  if (M.t - c.lastShot < W.iv * (CHEAT.active('rapid') ? 0.5 : 1)) return; if (w.mode === 'single' && !IN.fireE) return;
+  c.lastShot = M.t; w.mag--; if (CHEAT.active('infAmmo')) w.mag++; c.holster = false;
   const ay = c.yaw + (c.gyY || 0), ap = c.pitch + (c.gyP || 0), cp = camera.position, [dx, dy, dz] = dirYP(ay, ap);
   const chx = c.x - cp.x, chy = c.y + eyeH(c) - cp.y, chz = c.z - cp.z, tt = Math.max(0, chx * dx + chy * dy + chz * dz);
   const ox = cp.x + dx * tt, oy = cp.y + dy * tt, oz = cp.z + dz * tt;
   let spr = W.spr * (c.aiming ? 0.3 : 1) * (c.moveSpeed > 1 ? 1.7 : 1) * (c.stance === 2 ? 0.6 : c.stance === 1 ? 0.8 : 1) * (Math.abs(c.vy) > 0.5 ? 3 : 1) * (w.att.grip ? 0.85 : 1);
   if (W.t === 'sn' && !c.aiming) spr = 4;
+  if (CHEAT.active('noSpread')) spr = 0;
+  const mg = CHEAT.magicDir(c, W);
   const sr = spr * Math.PI / 180;
-  for (let p = 0; p < (W.pel || 1); p++) { const [ax, ay2, az] = dirYP(ay + gauss() * sr * 0.5, ap + gauss() * sr * 0.5); fireBullet(c, ox, oy, oz, ax, ay2, az, W, w.key, w.att.sup); if (p === 0) NET.shot(c, ox, oy, oz, ax, ay2, az, w.key, w.att.sup); }
+  for (let p = 0; p < (W.pel || 1); p++) { let [ax, ay2, az] = dirYP(ay + gauss() * sr * 0.5, ap + gauss() * sr * 0.5); if (mg) { [ax, ay2, az] = mg.d; } fireBullet(c, ox, oy, oz, ax, ay2, az, W, w.key, w.att.sup); if (mg) { const bl = M.bullets[M.bullets.length - 1]; bl.magic = mg.t; bl.x = camera.position.x; bl.y = camera.position.y; bl.z = camera.position.z; } if (p === 0) NET.shot(c, ox, oy, oz, ax, ay2, az, w.key, w.att.sup); }
   const kick = W.rec * 0.0075 * (w.att.grip ? 0.78 : 1) * (c.aiming ? 0.75 : 1) * (c.stance === 2 ? 0.55 : c.stance === 1 ? 0.8 : 1);
-  c.pitch += kick; c.recoil += kick * 0.7; c.yaw += gauss() * 0.0025 * W.rec;
+  if (!CHEAT.active('noRecoil')) { c.pitch += kick; c.recoil += kick * 0.7; c.yaw += gauss() * 0.0025 * W.rec; }
   const mx = c.x + Math.sin(c.yaw) * 0.9 - Math.cos(c.yaw) * 0.15, mz = c.z + Math.cos(c.yaw) * 0.9 + Math.sin(c.yaw) * 0.15;
   if (!w.att.sup) FX.muzzle(mx, c.y + eyeH(c) - 0.15, mz, true);
   SFX.gun(W.t, 0.9, 0, w.att.sup, 0); noise(c.x, c.z, w.att.sup ? 60 : 170, c, null);
@@ -161,10 +174,10 @@ function scanNear(c) {
     if (L.box || dist2(c.x, c.z, L.x, L.z) > 1.8) continue; const I = ITEMS[L.k];
     let want = false;
     if (WEAPONS[L.k]) want = WEAPONS[L.k].slot === 'pistol' ? !c.inv.w[2] : (!c.inv.w[0] || !c.inv.w[1]);
-    else if (I.cat === 'ammo') want = c.inv.w.some(w => w && WEAPONS[w.key].ammo === I.ammo);
-    else if (I.cat === 'heal' || I.cat === 'throw') want = true;
+    else if (I.cat === 'ammo') want = (c.inv.ammo[I.ammo] || 0) < S.pickAmmo && c.inv.w.some(w => w && WEAPONS[w.key].ammo === I.ammo);
+    else if (I.cat === 'heal' || I.cat === 'throw') want = (c.inv.it[L.k] || 0) < ({ bandage: S.pickBandage, firstaid: S.pickFirstaid, medkit: S.pickMedkit, energy: S.pickEnergy, frag: S.pickFrag, smoke: S.pickSmoke }[L.k] ?? 99);
     else if (I.cat === 'vest') want = I.lv > c.inv.vest; else if (I.cat === 'helm') want = I.lv > c.inv.helmet; else if (I.cat === 'bag') want = I.lv > c.inv.bag;
-    else if (I.cat === 'scope') want = c.inv.w.some(w => w && !w.att.scope && WEAPONS[w.key].t !== 'sg' && WEAPONS[w.key].t !== 'pis');
+    else if (I.cat === 'scope') want = S.pickScope && c.inv.w.some(w => w && !w.att.scope && WEAPONS[w.key].t !== 'sg' && WEAPONS[w.key].t !== 'pis');
     else want = c.inv.w.some(w => w && !w.att[L.k]);
     if (want) { const r = takeItem(c, L); if (r === true) { removeLoot(L); SFX.click(); } else if (r === 'part') lootTaken(L); }
   }
@@ -220,6 +233,7 @@ function makeVM(key) {
   VM.traverse(o => { if (o.isMesh) { o.castShadow = false; o.renderOrder = 2; } });
 }
 function updCamera(dt) {
+  if (INTRO.cam(dt)) return;
   const c = M.spec || M.me; if (!c) return;
   let zoom = 1, fpp = false, scopeOn = false;
   const look = c.isPlayer ? [c.yaw + (c.gyY || 0), clamp(c.pitch + (c.gyP || 0), -1.4, 1.4)] : [c.yaw, clamp(c.pitch || 0, -0.4, 0.4) - 0.12];
@@ -248,7 +262,7 @@ function updCamera(dt) {
     }
   }
   if (HUD.shake > 0) { HUD.shake -= dt; camera.position.x += rnd(-0.08, 0.08); camera.position.y += rnd(-0.08, 0.08); }
-  const fov = 2 * Math.atan(Math.tan(S.fov * Math.PI / 360) / zoom) * 180 / Math.PI;
+  const fov = 2 * Math.atan(Math.tan((S.fov + CHEAT.fovAdd()) * Math.PI / 360) / zoom) * 180 / Math.PI;
   if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 14)); camera.updateProjectionMatrix(); }
   M.fppSelf = fpp && M.me === c;
   if (M.me) {
@@ -264,9 +278,9 @@ const HUD = {
   shake: 0, kick: 0, arcs: [], t: 0, feedEl: null,
   msg(t, s) { const m = $('msg'); m.innerHTML = esc(t) + (s ? '<small>' + esc(s) + '</small>' : ''); clearTimeout(this.mt); this.mt = setTimeout(() => m.innerHTML = '', 2600); },
   feed(k, w, v, me, kn) { const d = document.createElement('div'); if (me) d.className = 'me'; d.textContent = kn ? (k ? `${k} → ${v} yere serdi` : `${v} yere düştü`) : k ? `${k}  ›${w}›  ${v}` : `${v} ${w === 'mavi alan' ? 'mavi alanda öldü' : w === 'düşme' ? 'düşerek öldü' : 'öldü'}`; const f = $('feed'); f.prepend(d); while (f.children.length > 5) f.lastChild.remove(); setTimeout(() => d.remove(), 6000); },
-  hitmark(k) { const h = $('hm'); h.className = 'on' + (k ? ' k' : ''); clearTimeout(this.ht); this.ht = setTimeout(() => h.className = k ? 'k' : '', 90); },
+  hitmark(k, hd) { const h = $('hm'); h.className = 'on' + (k ? ' k' : '') + (hd ? ' hd' : ''); clearTimeout(this.ht); this.ht = setTimeout(() => h.className = k ? 'k' : '', 90); },
   hurt(x, z) { this.arcs.push({ x, z, t: 1.2, col: '255,60,50' }); },
-  sound(x, z, kind, dn) { if (this.arcs.length < 12) this.arcs.push({ x, z, t: 0.9, col: kind === 'gun' ? '255,170,60' : '255,255,255', a: 0.5 * (1 - dn) + 0.3 }); },
+  sound(x, z, kind, dn) { if (S.sndViz && this.arcs.length < 12) this.arcs.push({ x, z, t: 0.9, col: kind === 'gun' ? '255,170,60' : '255,255,255', a: 0.5 * (1 - dn) + 0.3 }); },
   planeUI(on) { $('planeUI').classList.toggle('hide', !on); },
   loot() {
     const el = $('loot'), c = M.me; if (!c || !c.alive || c.state !== 'ground' || c.inCar) { el.innerHTML = ''; el._h = ''; $('tAct').classList.add('hide'); $('prompt').classList.add('hide'); return; }
@@ -437,12 +451,12 @@ $('loot').addEventListener('pointerdown', e => {
 });
 $('mapClose').onclick = () => $('mapOv').classList.add('hide');
 $('invClose').onclick = () => $('invOv').classList.add('hide');
-$('bigMap').addEventListener('pointerdown', e => { const r = e.target.getBoundingClientRect(), s = Math.min(r.width, r.height), ox = r.left + (r.width - s) / 2, oy = r.top + (r.height - s) / 2; const x = (e.clientX - ox) / s * MAP - HALF, z = (e.clientY - oy) / s * MAP - HALF; M.marker = Math.abs(x) < HALF && Math.abs(z) < HALF ? { x, z } : null; if (NET.match) NET.send({ t: 'mark', id: M.me ? M.me.id : -1, m: M.marker }); drawBigMap(); });
+$('bigMap').addEventListener('pointerdown', e => { const r = e.target.getBoundingClientRect(), s = Math.min(r.width, r.height), ox = r.left + (r.width - s) / 2, oy = r.top + (r.height - s) / 2; const x = (e.clientX - ox) / s * MAP - HALF, z = (e.clientY - oy) / s * MAP - HALF; M.marker = Math.abs(x) < HALF && Math.abs(z) < HALF ? { x, z } : null; if (M.marker && CHEAT.active('tp')) { CHEAT.teleport(x, z); $('mapOv').classList.add('hide'); } if (NET.match) NET.send({ t: 'mark', id: M.me ? M.me.id : -1, m: M.marker }); drawBigMap(); });
 
 // ================== MAÇ BAŞLAT / BİTİR ==================
 function myLook() {
   const c = M.cosm, outfit = c.outfit || {};
-  return { top: outfit.top || '#e8e4da', bot: outfit.bot || '#3d4d6a', camo: outfit.camo != null ? outfit.camo : false, acc: outfit.acc, skin: '#c99a74', cap: c.cap, bag: c.bag, bagAlways: !!c.bag, gunTint: c.gun, sniperTint: c.sniper };
+  return { top: outfit.top || '#5f6648', bot: outfit.bot || '#3d4d6a', camo: outfit.camo != null ? outfit.camo : false, acc: outfit.acc, skin: '#c99a74', cap: c.cap, bag: c.bag, bagAlways: !!c.bag, gunTint: c.gun, sniperTint: c.sniper };
 }
 function buildSetup() {
   const players = NET.inRoom ? NET.players.map(p => { const mt = NET.meta[p.id] || {}; return { pid: p.id, name: mt.name || p.name, look: mt.look || { top: '#5b6b45', bot: '#3c4430', skin: '#c99a74' } }; }) : [{ pid: 0, name: API.me.username, look: myLook() }];
@@ -469,7 +483,7 @@ function startMatch(setup) {
   for (const c of M.chars) { c.model.G.visible = false; setGear(c); }
   initZone(setup.zone);
   $('lobby').classList.add('hide'); $('hud').classList.remove('hide'); $('endScr').classList.add('hide'); $('feed').innerHTML = ''; applyTouchLayout(); { const vs = $('tView').querySelector('small'); if (vs) vs.textContent = S.view.toUpperCase(); }
-  HUD.planeUI(true); SFX.loop('plane', true, 'plane'); SFX.loop('amb', true, 'amb'); HUD.msg('UÇAKTASIN', NET.match ? 'Arkadaşlarınla aynı uçaktasın · ATLA' : 'İstediğin yerde ATLA'); checkRot();
+  HUD.planeUI(true); INTRO.start(); SFX.loop('plane', true, 'plane'); SFX.loop('amb', true, 'amb'); HUD.msg('UÇAKTASIN', NET.match ? 'Arkadaşlarınla aynı uçaktasın · ATLA' : 'İstediğin yerde ATLA'); checkRot();
   camera.fov = S.fov; camera.updateProjectionMatrix();
 }
 async function endMatch(win, killer) {

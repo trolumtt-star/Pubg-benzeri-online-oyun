@@ -32,11 +32,11 @@ function spawnLoot() {
     if (R() > 0.95) continue;
     const n = 1 + (R() < 0.5 ? 1 : 0) + (R() < 0.15 ? 1 : 0);
     for (let i = 0; i < n; i++) {
-      const cat = wpick(LOOT.cats, R), x = s.x + rr(-0.6, 0.6), z = s.z + rr(-0.6, 0.6);
-      if (cat === 'weapon') { const k = wpick(b.mil ? LOOT.weaponMil : LOOT.weapon, R); addLoot(k, 1, x, z, b.y, newW(k, false)); addLoot('a' + WEAPONS[k].ammo, ITEMS['a' + WEAPONS[k].ammo].qty, x + 0.5, z + 0.3, b.y); }
-      else if (cat === 'ammo') { const a = ['a556', 'a556', 'a762', 'a762', 'a9', 'a12'][Math.floor(R() * 6)]; addLoot(a, ITEMS[a].qty, x, z, b.y); }
-      else if (cat === 'gear') addLoot(wpick(b.mil ? LOOT.gearMil : LOOT.gear, R), 1, x, z, b.y);
-      else { const k = wpick(LOOT[cat], R); addLoot(k, ITEMS[k].qty || 1, x, z, b.y); }
+      const cat = wpick(LOOT.cats, R), x = s.x + rr(-0.6, 0.6), z = s.z + rr(-0.6, 0.6), by = s.y != null ? s.y : b.y;
+      if (cat === 'weapon') { const k = wpick(b.mil ? LOOT.weaponMil : LOOT.weapon, R); addLoot(k, 1, x, z, by, newW(k, false)); addLoot('a' + WEAPONS[k].ammo, ITEMS['a' + WEAPONS[k].ammo].qty, x + 0.5, z + 0.3, by); }
+      else if (cat === 'ammo') { const a = ['a556', 'a556', 'a762', 'a762', 'a9', 'a12'][Math.floor(R() * 6)]; addLoot(a, ITEMS[a].qty, x, z, by); }
+      else if (cat === 'gear') addLoot(wpick(b.mil ? LOOT.gearMil : LOOT.gear, R), 1, x, z, by);
+      else { const k = wpick(LOOT[cat], R); addLoot(k, ITEMS[k].qty || 1, x, z, by); }
     }
   }
 }
@@ -107,14 +107,15 @@ function takeFromBox(c, box, idx, force) {
 // ---------- hasar / ölüm ----------
 function damage(t, raw, head, a, wname, fromX, fromZ, fromNet) {
   if (!t.alive || raw <= 0) return;
+  if (t === M.me && (CHEAT.active('god') || wname === 'zone' && CHEAT.active('noZone') || wname === 'fall' && (CHEAT.active('noFall') || CHEAT.active('fly')))) return;
   if (a && a !== t && sameTeam(a, t) && wname !== 'zone' && wname !== 'fall') return;
-  if (NET.match && !fromNet && (t.remote || t.puppet)) { if (a && a !== t && (a === M.me || (a.bot && NET.isHost))) { NET.hit(t, raw, head, a, wname); if (a === M.me) { HUD.hitmark(false); SFX.hit(); } } return; }
+  if (NET.match && !fromNet && (t.remote || t.puppet)) { if (a && a !== t && (a === M.me || (a.bot && NET.isHost))) { NET.hit(t, raw, head, a, wname); if (a === M.me) { HUD.hitmark(false, head); SFX.hit(head); } } return; }
   let d = raw;
   if (head && t.inv.helmet) d *= 1 - ARMOR[t.inv.helmet]; else if (!head && t.inv.vest && wname !== 'zone') d *= 1 - ARMOR[t.inv.vest];
   const before = t.hp; t.hp -= d; if (t.healT > 0) { t.healT = 0; t.healK = null; }
   if (a && a !== t) a.dmg += Math.min(d, before);
   if (t.isPlayer && fromX != null) HUD.hurt(fromX, fromZ);
-  if (a && a.isPlayer && t !== a) { HUD.hitmark(t.hp <= 0); SFX.hit(); }
+  if (a && a.isPlayer && t !== a) { HUD.hitmark(t.hp <= 0, head); SFX.hit(head); if (S.dmgNum) dmgNum(t, d, head); }
   if (t.bot && a && a !== t && t.bot.tgt !== a && a.alive) { t.bot.alert = 3; t.bot.lookX = a.x; t.bot.lookZ = a.z; if (!t.bot.tgt || Math.random() < 0.6) botSetTarget(t, a); }
   if (t.hp <= 0) { if (canKnock(t)) knock(t, a, wname); else die(t, a, wname); }
 }
@@ -162,14 +163,15 @@ function updBullets(dt) {
   for (let i = M.bullets.length - 1; i >= 0; i--) {
     const b = M.bullets[i]; b.vy -= 9.8 * dt;
     const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt, nz = b.z + b.vz * dt;
-    const tw = segWorld(b.x, b.y, b.z, nx, ny, nz); let bt = tw >= 0 ? tw : 2, hc = null, hh = false;
+    const tw = b.magic ? -1 : segWorld(b.x, b.y, b.z, nx, ny, nz); let bt = tw >= 0 ? tw : 2, hc = null, hh = false;
     const mx = (b.x + nx) / 2, mz = (b.z + nz) / 2, half = Math.hypot(nx - b.x, nz - b.z) / 2 + 2.5;
     for (const c of M.chars) {
-      if (!c.alive || c === b.o || c.state !== 'ground' || Math.abs(c.x - mx) > half || Math.abs(c.z - mz) > half) continue;
+      if (!c.alive || c === b.o || (b.magic ? c !== b.magic : c.state !== 'ground') || Math.abs(c.x - mx) > half || Math.abs(c.z - mz) > half) continue;
       const h = hitChar(c, b.x, b.y, b.z, nx, ny, nz); if (h && h.t < bt) { bt = h.t; hc = c; hh = h.head; }
     }
     if (b.tr && b.o.isPlayer) FX.tracer(b.x, b.y, b.z, nx, ny, nz);
     if (hc) {
+      if (b.o === M.me && CHEAT.active('headshot')) hh = true;
       const W = WEAPONS[b.k]; let d = b.dmg * (hh ? (W.t === 'sn' ? 2.5 : 2.1) : 1);
       if (W.t === 'sg') d *= Math.max(0.15, 1 - Math.max(0, dist2(b.sx, b.sz, hc.x, hc.z) - 12) / 35);
       damage(hc, d, hh, b.o, b.k, b.o.x, b.o.z); FX.puff(lerp(b.x, nx, bt), lerp(b.y, ny, bt), lerp(b.z, nz, bt), '#b02020');
@@ -329,7 +331,7 @@ function updPlane(dt) {
   if (p.d > p.len + 400) { M.group.remove(p.mesh); M.plane = null; }
 }
 function jump(c) {
-  c.state = 'fall'; c.vy = -8; c.x += rnd(-6, 6); c.z += rnd(-6, 6); c.yaw = Math.atan2(M.plane.dx, M.plane.dz); c.model.G.visible = true;
+  c.state = 'fall'; c.vy = -8; c.x += rnd(-6, 6); c.z += rnd(-6, 6); c.yaw = Math.atan2(M.plane.dx, M.plane.dz); c.airYaw = c.yaw; c.hvx = M.plane.dx * 20; c.hvz = M.plane.dz * 20; c.bank = 0; c.model.G.visible = true;
   if (c.isPlayer) { SFX.loop('plane', false); SFX.loop('wind', true, 'wind'); HUD.planeUI(false); }
 }
 function openChute(c) {
@@ -337,20 +339,43 @@ function openChute(c) {
   c.chute = makeChute(c.isPlayer ? (M.cosm.chute || '#e8e4d8') : pick(['#e8e4d8', '#5a7a4a', '#c9a24a', '#4a6aa0', '#b8322a'])); M.group.add(c.chute);
 }
 function updAir(c, dt, ix, iz, dive) {
-  // ix,iz: istenen yatay yön (dünya), büyüklük 0..1; dive: 0..1 dalış
+  // ix,iz: istenen yatay yön (dünya, kameraya göre), büyüklük 0..1
+  // Fizik: gövde yönü (airYaw) isteğe doğru sınırlı hızla döner, hız o yöne doğru ivmelenir; dönüşte yatış (bank) olur.
   const gh = groundH(c.x, c.z), alt = c.y - Math.max(gh, 0);
-  if (c.state === 'fall') {
-    dive = dive || 0; c.vy = lerp(c.vy, -(42 + dive * 18), dt * 1.5);
-    const hs = 32 + dive * 14; c.x += ix * hs * dt; c.z += iz * hs * dt; c.y += c.vy * dt;
+  if (c.airYaw == null) c.airYaw = c.yaw;
+  c.hvx = c.hvx || 0; c.hvz = c.hvz || 0; c.bank = c.bank || 0;
+  const mag = Math.min(1, Math.hypot(ix, iz)), chute = c.state === 'chute';
+  let turn = 0;
+  if (mag > 0.15) {
+    const want = Math.atan2(ix, iz), d = angWrap(want - c.airYaw), maxT = (chute ? 1.5 : 2.6) * dt;
+    turn = clamp(d, -maxT, maxT); c.airYaw = angWrap(c.airYaw + turn);
+  }
+  const fx = Math.sin(c.airYaw), fz = Math.cos(c.airYaw);
+  // ileri bileşen: istenen yön gövde yönüne ne kadar yakınsa o kadar hızlan
+  const along = mag > 0.15 ? Math.max(0, (ix * fx + iz * fz) / mag) * mag : 0;
+  if (!chute) {
+    dive = dive || 0;
+    const hs = (10 + along * 28) * (1 - dive * 0.25);
+    const k = Math.min(1, dt * 1.1); c.hvx = lerp(c.hvx, fx * hs, k); c.hvz = lerp(c.hvz, fz * hs, k);
+    c.vy = lerp(c.vy, -(46 + dive * 20 - along * 6), dt * 1.4);
     if (alt < 150) openChute(c);
   } else {
-    c.vy = lerp(c.vy, -5.8, dt * 2); c.x += ix * 15 * dt; c.z += iz * 15 * dt; c.y += c.vy * dt;
-    if (c.chute) { c.chute.position.set(c.x, c.y + 0.4, c.z); c.chute.rotation.y = c.yaw; }
+    // kanopi: hep biraz ileri süzülür; ileri basınca hızlanır ve daha hızlı alçalır
+    const sp = 5 + along * 11, k = Math.min(1, dt * 0.9);
+    c.hvx = lerp(c.hvx, fx * sp, k); c.hvz = lerp(c.hvz, fz * sp, k);
+    c.vy = lerp(c.vy, -(5.2 + along * 2.2 + Math.abs(turn / dt || 0) * 0.8), dt * 1.6);
+  }
+  c.x += c.hvx * dt; c.z += c.hvz * dt; c.y += c.vy * dt;
+  // yatış: dönüş hızıyla orantılı, yumuşak
+  c.bank = lerp(c.bank, clamp((turn / Math.max(dt, 1e-3)) * (chute ? 0.28 : 0.22), -0.55, 0.55), Math.min(1, dt * 4));
+  if (c.chute) {
+    const sw = Math.sin(M.t * 1.3 + (c.id || 0)) * 0.04;
+    c.chute.position.set(c.x, c.y + 0.4, c.z); c.chute.rotation.set(0, c.airYaw, 0, 'YXZ'); c.chute.rotation.z = -c.bank * 0.8 + sw; c.chute.rotation.x = -along * 0.12;
   }
   c.x = clamp(c.x, -HALF * 1.2, HALF * 1.2); c.z = clamp(c.z, -HALF * 1.2, HALF * 1.2);
   const fl = floorAt(c.x, c.z, c.y);
   if (c.y <= Math.max(fl, -1.2)) {
-    c.y = Math.max(fl, -1.2); c.vy = 0; c.state = 'ground'; if (c.chute) { M.group.remove(c.chute); c.chute = null; }
+    c.y = Math.max(fl, -1.2); c.vy = 0; c.state = 'ground'; c.hvx = c.hvz = 0; c.bank = 0; c.airYaw = null; if (c.chute) { M.group.remove(c.chute); c.chute = null; }
     if (c.isPlayer) { SFX.loop('wind', false); HUD.msg('İNİŞ', 'Silah ve zırh topla'); }
   }
 }

@@ -56,7 +56,7 @@ async function loadCosmetics() {
 async function showLobby() {
   $('auth').classList.add('hide'); $('lobby').classList.remove('hide');
   try { await API.loadMe(); } catch (e) { toast(e.message, 'bad'); }
-  const me = API.me;
+  const me = API.me; admRefresh();
   $('pName').textContent = me.username; $('pId').textContent = me.player_id; $('pLvl').textContent = me.level; $('pCoins').textContent = me.coins.toLocaleString('tr-TR');
   $('ava').textContent = (me.username[0] || '?').toUpperCase();
   const a = xpForLevel(me.level), b = xpForLevel(me.level + 1); $('pLvlBar').style.width = clamp((me.xp - a) / (b - a) * 100, 0, 100) + '%';
@@ -96,10 +96,11 @@ const seg = (name, cur, opts) => `<div class="seg" data-seg="${name}">${opts.map
 const rng = (name, v, a, b, st, fmt = x => x) => `<input type="range" data-rng="${name}" min="${a}" max="${b}" step="${st}" value="${v}"><output>${fmt(v)}</output>`;
 function bindSettingsCommon(B, after) {
   B.querySelectorAll('[data-seg]').forEach(s => s.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = s.dataset.seg; let v = b.dataset.v; if (typeof DEF_SET[k] === 'number') v = +v; if (typeof DEF_SET[k] === 'boolean') v = v === 'true'; S[k] = v; saveSettings(); s.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); after && after(k); }));
-  B.querySelectorAll('[data-rng]').forEach(r => r.addEventListener('input', () => { const k = r.dataset.rng; S[k] = +r.value; r.nextElementSibling.textContent = k === 'vol' ? Math.round(S[k] * 100) + '%' : S[k]; saveSettings(); after && after(k); }));
+  B.querySelectorAll('[data-rng]').forEach(r => r.addEventListener('input', () => { const k = r.dataset.rng; S[k] = +r.value; r.nextElementSibling.textContent = ['vol', 'bright', 'res', 'btnSize', 'btnAlpha', 'mmSize', 'footVol', 'voiceVol'].includes(k) ? Math.round(S[k] * 100) + '%' : S[k]; saveSettings(); after && after(k); }));
   B.querySelectorAll('[data-chk]').forEach(r => r.addEventListener('change', () => { S[r.dataset.chk] = r.checked; saveSettings(); after && after(r.dataset.chk); }));
   B.querySelectorAll('input[type=color]').forEach(r => r.addEventListener('input', () => { S.xh = r.value; saveSettings(); }));
 }
+let SET_TAB = 'basic';
 const PANELS = {
   async room() { return roomPanel(); },
   roomBind() { roomBind(); },
@@ -113,29 +114,74 @@ const PANELS = {
   },
   modeBind(B) { bindSettingsCommon(B, modeText); },
   async settings() {
-    return `<div class="sec">Grafik</div>
-    <div class="set"><label>Kalite</label>${seg('quality', S.quality, [['low', 'Düşük'], ['mid', 'Orta'], ['high', 'Yüksek']])}</div>
-    <div class="set"><label>FPS sınırı</label>${seg('fpsCap', S.fpsCap, [[30, '30'], [60, '60'], [999, 'Sınırsız']])}</div>
-    <div class="set"><label>Görüş mesafesi</label><div>${rng('viewDist', S.viewDist, 200, 800, 50)}</div></div>
-    <div class="set"><label>Görüş açısı (FOV)</label><div>${rng('fov', S.fov, 60, 100, 1)}</div></div>
-    <div class="sec">Kontroller</div>
-    <div class="set"><label>Kamera hassasiyeti</label><div>${rng('sens', S.sens, 0.2, 3, 0.05)}</div></div>
-    <div class="set"><label>Nişan hassasiyeti</label><div>${rng('adsSens', S.adsSens, 0.2, 3, 0.05)}</div></div>
-    <div class="set"><label>Dürbün hassasiyeti</label><div>${rng('scopeSens', S.scopeSens, 0.2, 3, 0.05)}</div></div>
-    <div class="set"><label>Y eksenini ters çevir</label><input type="checkbox" data-chk="invertY" ${S.invertY ? 'checked' : ''}></div>
-    <div class="set"><label>Sol ateş butonu</label><input type="checkbox" data-chk="leftFire" ${S.leftFire ? 'checked' : ''}></div>
-    <div class="set"><label>Buton boyutu</label><div>${rng('btnSize', S.btnSize, 0.7, 1.4, 0.05)}</div></div>
-    <div class="set"><label>Otomatik eşya toplama</label><input type="checkbox" data-chk="autoPick" ${S.autoPick ? 'checked' : ''}></div>
-    <div class="set"><label>Nişangah rengi</label><input type="color" value="${esc(S.xh)}" style="width:80px;padding:2px"></div>
-    <div class="sec">Ses</div>
-    <div class="set"><label>Ana ses</label><div>${rng('vol', S.vol, 0, 1, 0.05, v => Math.round(v * 100) + '%')}</div></div>
-    ${gyroPanel()}
-    <div class="row" style="margin-top:16px"><button id="setReset">Varsayılana dön</button></div>`;
+    const chk = (k, l) => `<div class="set"><label>${l}</label><input type="checkbox" data-chk="${k}" ${S[k] ? 'checked' : ''}></div>`;
+    const R = (k, l, a, b, st, f) => `<div class="set"><label>${l}</label><div>${rng(k, S[k], a, b, st, f)}</div></div>`;
+    const G = (k, l, o) => `<div class="set"><label>${l}</label>${seg(k, S[k], o)}</div>`;
+    const pct = v => Math.round(v * 100) + '%';
+    const tabs = [['basic', 'Temel'], ['gfx', 'Grafik'], ['sens', 'Hassasiyet'], ['ctrl', 'Kontroller'], ['pick', 'Toplama'], ['snd', 'Ses'], ['gyro', 'Jiroskop']];
+    let h = '<div class="stabs">' + tabs.map(([k, n]) => `<button data-stab="${k}" class="${SET_TAB === k ? 'on' : ''}">${n}</button>`).join('') + '</div>';
+    if (SET_TAB === 'basic') h += `<div class="sec">Oyun</div>
+      ${G('view', 'Varsayılan görüş', [['tpp', '3. şahıs (TPP)'], ['fpp', '1. şahıs (FPP)']])}
+      ${G('aimMode', 'Nişan butonu', [['tap', 'Dokun'], ['hold', 'Basılı tut'], ['mixed', 'Karma']])}
+      ${chk('aimAssist', 'Nişan yardımı (dokunmatik)')}
+      ${chk('autoSprint', 'Joystick yukarı = otomatik koşu')}
+      ${chk('intro', 'Maç başı sinematik giriş')}
+      <div class="sec">Ekran</div>
+      ${chk('dmgNum', 'Hasar sayılarını göster')}
+      ${chk('sndViz', 'Ayak/silah sesini ekranda göster')}
+      ${chk('killFeed', 'Öldürme akışını göster')}
+      ${chk('showFps', 'FPS göster')}
+      ${R('mmSize', 'Mini harita boyutu', 0.7, 1.3, 0.05, pct)}
+      <div class="set"><label>Nişangah rengi</label><input type="color" value="${esc(S.xh)}" style="width:80px;padding:2px"></div>`;
+    else if (SET_TAB === 'gfx') h += `<div class="sec">Görüntü</div>
+      ${G('quality', 'Grafik kalitesi', [['low', 'Akıcı'], ['mid', 'Dengeli'], ['high', 'HD']])}
+      ${G('fpsCap', 'Kare hızı', [[25, 'Düşük'], [30, 'Orta'], [40, 'Yüksek'], [60, 'Ultra'], [90, '90'], [999, 'Sınırsız']])}
+      ${G('gstyle', 'Stil', [['classic', 'Klasik'], ['vivid', 'Canlı'], ['real', 'Gerçekçi'], ['soft', 'Yumuşak'], ['movie', 'Sinema']])}
+      <p class="note">Klasik dışındaki stiller sinematik efektleri (parlama, film tonu, vinyet) açar. Telefon ısınırsa Klasik seç.</p>
+      ${R('bright', 'Parlaklık', 0.7, 1.4, 0.05, pct)}
+      ${R('res', 'Çözünürlük', 0.5, 1, 0.05, pct)}
+      ${chk('shadows', 'Gölgeler (Dengeli/HD)')}
+      ${R('viewDist', 'Görüş mesafesi', 200, 800, 50)}
+      ${R('fov', 'Görüş açısı (FOV)', 60, 100, 1)}`;
+    else if (SET_TAB === 'sens') h += `<div class="sec">Kamera (dürbünsüz)</div>
+      ${R('sens', '3. şahıs / 1. şahıs', 0.2, 3, 0.05)}
+      ${chk('invertY', 'Y eksenini ters çevir')}
+      <div class="sec">Nişan alırken (dürbüne göre)</div>
+      ${R('adsSens', 'Demir nişangah', 0.2, 3, 0.05)}
+      ${R('sensRd', 'Kırmızı nokta', 0.2, 3, 0.05)}
+      ${R('sens2', '2x dürbün', 0.2, 3, 0.05)}
+      ${R('sens4', '4x dürbün', 0.2, 3, 0.05)}
+      ${R('sens8', '8x dürbün', 0.2, 3, 0.05)}
+      <div class="sec">Ateş ederken</div>
+      ${R('fireSens', 'Ateş hassasiyeti çarpanı', 0.3, 1.5, 0.05)}`;
+    else if (SET_TAB === 'ctrl') h += `<div class="sec">Düzen</div>
+      <div class="row"><button class="primary" id="layEdit">Düzeni özelleştir</button></div>
+      <p class="note">Butonları sürükle, boyutunu ve saydamlığını ayarla.</p>
+      ${chk('leftFire', 'Sol ateş butonu')}
+      ${R('btnSize', 'Buton boyutu', 0.7, 1.4, 0.05, pct)}
+      ${R('btnAlpha', 'Buton saydamlığı', 0.3, 1, 0.05, pct)}`;
+    else if (SET_TAB === 'pick') h += `<div class="sec">Otomatik toplama</div>
+      ${chk('autoPick', 'Otomatik eşya toplama')}
+      ${chk('pickScope', 'Dürbünleri otomatik al')}
+      <div class="sec">Taşınacak en fazla</div>
+      ${R('pickBandage', 'Bandaj', 0, 30, 1)}${R('pickFirstaid', 'İlk yardım kiti', 0, 10, 1)}${R('pickMedkit', 'Sağlık çantası', 0, 5, 1)}
+      ${R('pickEnergy', 'Enerji içeceği', 0, 15, 1)}${R('pickFrag', 'El bombası', 0, 10, 1)}${R('pickSmoke', 'Sis bombası', 0, 10, 1)}${R('pickAmmo', 'Mermi (her tür)', 30, 400, 10)}`;
+    else if (SET_TAB === 'snd') h += `<div class="sec">Ses</div>
+      ${R('vol', 'Ana ses', 0, 1, 0.05, pct)}
+      ${R('footVol', 'Ayak sesleri', 0, 2, 0.05, pct)}
+      ${R('voiceVol', 'Sesli sohbet (arkadaşlar)', 0, 2, 0.05, pct)}`;
+    else h += gyroPanel();
+    return h + '<div class="row" style="margin-top:16px"><button id="setReset">Varsayılana dön</button></div>';
   },
   settingsBind(B) {
-    bindSettingsCommon(B, k => { if (['quality', 'viewDist', 'fov'].includes(k)) { if (k === 'quality') toast('Kenar yumuşatma bir sonraki açılışta değişir'); applyQuality(); camera.fov = S.fov; camera.updateProjectionMatrix(); } if (k === 'vol') SFX.setVol(); if (k === 'btnSize' || k === 'leftFire') applyTouchLayout(); if (k === 'gyro' && S.gyro !== 'off') GYRO.permit(); });
-    gyroBind(B);
-    $('setReset').onclick = () => { Object.assign(S, DEF_SET); saveSettings(); applyQuality(); SFX.setVol(); openSheet('settings'); };
+    bindSettingsCommon(B, k => {
+      if (['quality', 'viewDist', 'fov', 'res', 'shadows'].includes(k)) { if (k === 'quality') toast('Kenar yumuşatma bir sonraki açılışta değişir'); applyQuality(); camera.fov = S.fov; camera.updateProjectionMatrix(); }
+      if (k === 'vol') SFX.setVol(); if (['btnSize', 'leftFire', 'btnAlpha', 'mmSize', 'killFeed'].includes(k)) applyTouchLayout(); if (k === 'gyro' && S.gyro !== 'off') GYRO.permit();
+    });
+    B.querySelectorAll('[data-stab]').forEach(b => b.onclick = () => { SET_TAB = b.dataset.stab; openSheet('settings'); });
+    if (SET_TAB === 'gyro') gyroBind(B);
+    const le = $('layEdit'); if (le) le.onclick = () => { $('sheet').classList.add('hide'); LAYED.open(); };
+    $('setReset').onclick = () => { const lay = S.lay; Object.assign(S, DEF_SET); S.lay = lay; saveSettings(); applyQuality(); SFX.setVol(); openSheet('settings'); };
   },
   async season() {
     const s = await API.season(); if (!s) return '<div class="empty">Şu an aktif sezon yok.</div>';
@@ -224,6 +270,7 @@ const PANELS = {
 // ================== GİRİŞ EKRANI ==================
 let authUp = false;
 function showAuth() {
+  if (window.admRefresh && $('admFab')) admRefresh();
   $('auth').classList.remove('hide'); const on = API.mode === 'online';
   $('authOnline').classList.toggle('hide', !on); $('aGoogle').classList.toggle('hide', !on || !CONFIG.GOOGLE_ENABLED);
   $('authNote').textContent = on ? 'Misafir ilerlemesi sadece bu cihazda kalır.' : 'Sunucuya bağlanılamadı; bu sayfa dış bağlantılara izin vermiyor olabilir. Misafir olarak tam oynayabilirsin. Hesap, arkadaş ve admin özellikleri oyunu kendi sitende yayınlayınca çalışır.';
@@ -253,8 +300,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   let dt = (now - lastT) / 1000; if (S.fpsCap < 200 && dt < 1 / S.fpsCap - 0.003) return; lastT = now; updFps(dt); dt = Math.min(dt, 0.05);
   try {
-    if (M.on) { if (!M.paused) gameTick(dt); renderer.render(scene, camera); }
-    else if (lobbyScene) { lobbyTick(dt); renderer.render(lobbyScene, lobbyCam); }
+    if (M.on) { if (!M.paused) gameTick(dt); POST.render(scene, camera, dt); CHEAT.drawESP(); }
+    else if (lobbyScene) { lobbyTick(dt); POST.render(lobbyScene, lobbyCam, dt); }
   } catch (e) { console.error(e); }
 }
 function loadAssets(step) {

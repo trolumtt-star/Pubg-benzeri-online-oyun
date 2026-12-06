@@ -14,6 +14,7 @@ const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
 const rndi = (a, b) => Math.floor(rnd(a, b + 1));
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const dist2 = (ax, az, bx, bz) => { const dx = ax - bx, dz = az - bz; return Math.sqrt(dx * dx + dz * dz); };
+const angLerp = (a, b, t) => a + angWrap(b - a) * t;
 const angWrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
 const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
@@ -33,7 +34,9 @@ const xpForLevel = l => 200 * (l - 1) * (l - 1);
 const matchXp = (pl, k, dmg) => 100 + Math.min(k, 30) * 50 + Math.floor(Math.min(dmg, 5000) / 10) + Math.max(0, 11 - pl) * 30 + (pl === 1 ? 300 : 0);
 
 // ================== OYUNCU AYARLARI ==================
-const DEF_SET = { quality: 'mid', fpsCap: 60, viewDist: 450, fov: 75, sens: 1, adsSens: 0.8, scopeSens: 0.6, view: 'tpp', xh: '#ffffff', vol: 0.8, showFps: false, autoPick: true, leftFire: true, invertY: false, btnSize: 1, mode: 'classic', botDiff: 'mixed', botCount: 99, gyro: 'off', gyroSens: 1, gyroAds: 1, gyroPred: 0, gyroSmooth: 0.1, gyroDead: 0.6, gyroInvX: false, gyroInvY: false };
+const DEF_SET = { quality: 'mid', fpsCap: 60, viewDist: 450, fov: 75, sens: 1, adsSens: 0.8, scopeSens: 0.6, view: 'tpp', xh: '#ffffff', vol: 0.8, showFps: false, autoPick: true, leftFire: true, invertY: false, btnSize: 1, mode: 'classic', botDiff: 'mixed', botCount: 99, gyro: 'off', gyroSens: 1, gyroAds: 1, gyroPred: 0, gyroSmooth: 0.1, gyroDead: 0.6, gyroInvX: false, gyroInvY: false,
+  gstyle: 'real', bright: 1, res: 1, shadows: true, intro: true, aimMode: 'mixed', aimAssist: true, fireSens: 1, sensRd: 0.9, sens2: 0.9, sens4: 0.8, sens8: 0.7, btnAlpha: 0.9, dmgNum: false, sndViz: true, killFeed: true, mmSize: 1, autoSprint: true, peekFire: false, voiceVol: 1, footVol: 1,
+  pickBandage: 10, pickFirstaid: 3, pickMedkit: 1, pickEnergy: 5, pickFrag: 3, pickSmoke: 2, pickAmmo: 180, pickScope: true, lay: {} };
 const S = Object.assign({}, DEF_SET, store.get('sb_settings', {}));
 const saveSettings = () => store.set('sb_settings', S);
 if (!store.get('sb_settings', null) && (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window)) { S.quality = 'low'; S.viewDist = 350; }
@@ -89,10 +92,20 @@ const SFX = {
     this.noise(vol * 0.22 * P[2], pan, 500, 0.6, 0.5 + P[1] * 2, 'lowpass', { lp: lp * 0.6, wet: wet * 1.2, atk: 0.01 });
   },
   boom(vol, pan) { this.noise(vol, pan, 350, 0.6, 1.8, 'lowpass', { wet: 0.8 }); this.tone(vol * 0.9, 90, 26, 1.0, 'sine', pan, { wet: 0.5 }); this.noise(vol * 0.5, pan, 2500, 0.8, 0.06, 'highpass'); },
-  hit() { this.tone(0.22, 1900, 1300, 0.05, 'square'); this.noise(0.12, 0, 3000, 1, 0.03, 'highpass'); },
-  kill() { this.tone(0.28, 600, 900, 0.12, 'square'); setTimeout(() => this.tone(0.28, 900, 1300, 0.14, 'square'), 90); },
+  hit(head) {
+    if (!this.ac) return;
+    if (head) { // kafadan vuruş: kask çınlaması + keskin çatlama
+      this.noise(0.35, 0, 6500, 0.8, 0.025, 'highpass');
+      this.tone(0.32, 3350, 3150, 0.32, 'sine', 0, { wet: 0.25 }); this.tone(0.16, 5230, 5050, 0.22, 'sine'); this.tone(0.12, 2210, 2160, 0.38, 'triangle', 0, { wet: 0.3 });
+      this.noise(0.25, 0, 420, 0.9, 0.09, 'lowpass', { delay: 0.01 });
+    } else { // gövde: tok darbe
+      this.noise(0.38, 0, 380, 0.9, 0.09, 'lowpass'); this.tone(0.3, 190, 80, 0.07, 'sine'); this.noise(0.14, 0, 2600, 1.2, 0.03, 'bandpass');
+    }
+  },
+  knock() { this.tone(0.3, 520, 260, 0.22, 'triangle'); this.noise(0.3, 0, 300, 0.8, 0.25, 'lowpass'); },
+  kill() { this.noise(0.3, 0, 300, 0.8, 0.2, 'lowpass'); this.tone(0.22, 660, 660, 0.09, 'triangle', 0, { delay: 0.05 }); this.tone(0.24, 990, 990, 0.16, 'triangle', 0, { delay: 0.14, wet: 0.3 }); },
   whiz() { this.noise(0.35, rnd(-0.8, 0.8), 3500, 6, 0.16, 'bandpass', { f2: 900 }); },
-  step(vol, pan, hard) { if (hard) this.noise(vol * 1.2, pan, 1800, 1.5, 0.05, 'bandpass'); else { this.noise(vol, pan, 500, 0.8, 0.09); this.noise(vol * 0.5, pan, 3000, 1, 0.05, 'highpass'); } },
+  step(vol, pan, hard) { vol *= S.footVol ?? 1; if (hard) this.noise(vol * 1.2, pan, 1800, 1.5, 0.05, 'bandpass'); else { this.noise(vol, pan, 500, 0.8, 0.09); this.noise(vol * 0.5, pan, 3000, 1, 0.05, 'highpass'); } },
   click() { this.noise(0.25, 0, 3500, 3, 0.025, 'bandpass'); this.tone(0.1, 1200, 800, 0.03, 'square'); },
   reload(rel) { if (!this.ac) return; const at = d => ({ delay: d }); this.noise(0.3, 0.2, 2500, 3, 0.04, 'bandpass', at(0.05)); this.noise(0.25, 0.2, 1200, 2, 0.06, 'bandpass', at(rel * 0.45)); this.noise(0.35, 0.2, 2800, 3, 0.05, 'bandpass', at(rel * 0.55)); this.noise(0.4, 0.2, 1800, 2.5, 0.07, 'bandpass', at(rel * 0.85)); this.noise(0.3, 0.2, 3200, 3, 0.04, 'bandpass', at(rel * 0.92)); },
   beep() { this.tone(0.25, 880, 880, 0.15, 'square'); },

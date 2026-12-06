@@ -72,7 +72,7 @@ function botEquipBest(c) {
 function randIn(cx, cz, r) { for (let i = 0; i < 25; i++) { const a = rnd(0, 6.28), d = Math.sqrt(Math.random()) * r, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (groundH(x, z) > 1) return { x, z }; } return { x: cx, z: cz }; }
 function bPath(b) {
   const d = b.door, out = { x: d.x + d.nx * 1.8, z: d.z + d.nz * 1.8 }, inn = { x: d.x - d.nx * 1.4, z: d.z - d.nz * 1.4 };
-  return [out, inn, ...b.spots.map(s => ({ x: s.x, z: s.z, loot: true })), inn, out];
+  return [out, inn, ...b.spots.filter(s => !s.up).map(s => ({ x: s.x, z: s.z, loot: true })), inn, out];
 }
 function botThink(c) {
   const b = c.bot, P = b.P, z = M.zone;
@@ -207,7 +207,7 @@ function groundY(c, dt) {
 function startReload(c) {
   const w = curWeapon(c); if (!w || c.reloadT > 0) return false; const W = WEAPONS[w.key];
   if (w.mag >= magCap(w) || (!c.bot && c.inv.ammo[W.ammo] <= 0)) return false;
-  c.reloadT = W.rel * (c.isPlayer ? 1 : 1.1); if (c.healT > 0) { c.healT = 0; c.healK = null; } if (c.isPlayer) SFX.reload(W.rel); return true;
+  c.reloadT = W.rel * (c.isPlayer ? 1 : 1.1); if (c.isPlayer && CHEAT.active('fastReload')) c.reloadT = 0.12; if (c.healT > 0) { c.healT = 0; c.healK = null; } if (c.isPlayer) SFX.reload(W.rel); return true;
 }
 function updReload(c, dt) {
   if (c.reloadT <= 0) return; c.reloadT -= dt;
@@ -218,7 +218,7 @@ function startHeal(c, k) {
   if (!k) { if (c.hp < 45 && c.inv.it.medkit) k = 'medkit'; else if (c.hp < 70 && c.inv.it.firstaid) k = 'firstaid'; else if (c.hp < 75 && c.inv.it.bandage) k = 'bandage'; else if (c.inv.it.energy && c.boost < 70) k = 'energy'; else if (c.hp < 100 && c.inv.it.medkit) k = 'medkit'; }
   if (!k || !c.inv.it[k]) return false; const I = ITEMS[k];
   if (I.to && c.hp >= I.to) return false;
-  c.healK = k; c.healT = I.t; c.healTot = I.t; c.reloadT = 0; return true;
+  c.healK = k; c.healT = I.t; c.healTot = I.t; if (c.isPlayer && CHEAT.active('instaHeal')) { c.healT = c.healTot = 0.15; } c.reloadT = 0; return true;
 }
 function updHeal(c, dt) {
   if (c.healT <= 0) { c.healK = null; return; }

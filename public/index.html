@@ -236,7 +236,7 @@ input[type=checkbox]{width:26px;min-height:26px;height:26px;accent-color:var(--a
 #hm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0;transition:opacity .15s}
 #hm.on{opacity:1;transition:none}
 #hm::before,#hm::after{content:"";position:absolute;left:12px;top:0;width:2px;height:26px;background:#fff;transform:rotate(45deg);-webkit-mask:linear-gradient(#000 35%,transparent 35% 65%,#000 65%);mask:linear-gradient(#000 35%,transparent 35% 65%,#000 65%)}
-#hm::after{transform:rotate(-45deg)}#hm.k::before,#hm.k::after{background:var(--bad)}
+#hm::after{transform:rotate(-45deg)}#hm.hd::before,#hm.hd::after{background:#ffb020;height:30px;top:-2px}#hm.k::before,#hm.k::after{background:var(--bad)}
 #ind{position:absolute;inset:0;width:100%;height:100%}
 #scope{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 0 33vmin,#000 33.4vmin);display:none}
 #scope::before{content:"";position:absolute;left:50%;top:50%;width:66vmin;height:66vmin;transform:translate(-50%,-50%);background:linear-gradient(#000,#000) center/1px 100% no-repeat,linear-gradient(#000,#000) center/100% 1px no-repeat;border-radius:50%;opacity:.75}
@@ -310,6 +310,7 @@ input[type=checkbox]{width:26px;min-height:26px;height:26px;accent-color:var(--a
   <div id="quick" class="pe hide"></div>
   <div id="vehUI" class="pill hide"></div>
   <div id="planeUI" class="hide"><div id="alt"></div><button class="pe" id="btnJump">ATLA</button></div>
+  <div id="introT" class="hide"><b>SON BÖLGE</b><span>100 OYUNCU · TEK KAZANAN · DOKUN VE GEÇ</span></div>
   <div id="bot">
     <div id="ws" class="pe"></div>
     <div id="hpw"><span class="gi" id="gHelm"></span><div class="hpc"><div id="hpb"><i id="hpi"></i></div><div id="bst"><i></i><i></i><i></i><i></i></div></div><span class="gi" id="gVest"></span></div>
@@ -340,6 +341,35 @@ input[type=checkbox]{width:26px;min-height:26px;height:26px;accent-color:var(--a
 #joyB.sprint{border-color:var(--acc2)}
 #look{pointer-events:auto;position:absolute;right:0;top:0;width:58%;height:100%}
 #feed,#chatLog{overflow:hidden}
+#touch .tb{opacity:var(--ba,.9)}
+.dmgn{position:absolute;transform:translate(-50%,-100%);font:700 17px Teko,Inter,sans-serif;color:#fff;text-shadow:0 1px 3px #000;animation:dmgUp .9s ease-out forwards;pointer-events:none}.dmgn.hd{color:#ffb020;font-size:21px}
+@keyframes dmgUp{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-38px}}
+#introT{position:fixed;left:0;right:0;bottom:16%;text-align:center;z-index:12;pointer-events:none;transition:opacity .6s}#introT b{display:block;font:600 clamp(40px,9vh,72px)/1 Teko,sans-serif;letter-spacing:6px;color:#f2e6c8;text-shadow:0 4px 24px #000}#introT span{font:500 clamp(14px,3vh,20px) Inter,sans-serif;letter-spacing:5px;color:#cfc7b0}#introT.out{opacity:0}
+#hud.intro>*:not(#introT){opacity:0!important;pointer-events:none!important}
+.lobbyDim{visibility:hidden}
+#hud.edit #mm,#hud.edit #bot{pointer-events:auto;outline:1px dashed rgba(255,255,255,.5)}#hud.edit #bot *{pointer-events:none}#hud.edit #joy,#hud.edit #look{pointer-events:none}
+#hud.edit #touch .tb{outline:1px dashed rgba(255,255,255,.35);outline-offset:2px}#hud.edit .laySel{outline:2px solid #ffb020!important;outline-offset:3px}
+.layPh{width:132px;height:58px;border:1px dashed rgba(255,255,255,.4);display:grid;place-items:center;font:600 16px Teko,sans-serif;color:#ddd;background:rgba(0,0,0,.3)}
+#layBar{position:fixed;z-index:80;left:50%;top:40%;transform:translate(-50%,-50%);width:min(440px,60vw);display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:96vw;padding:6px 10px;background:rgba(10,12,9,.92);border:1px solid var(--line);border-radius:10px;font-size:13px}
+#layBar.hide{display:none}#layBar label{display:flex;align-items:center;gap:6px}#layBar input[type=range]{width:80px}#layBar button{min-height:34px;padding:0 10px;font-size:13px}#laySel{color:#ffb020;font-weight:700;min-width:80px}
+.stabs{display:flex;gap:4px;overflow-x:auto;margin:0 0 6px;padding-bottom:2px;position:sticky;top:0;background:var(--panel);z-index:2}.stabs button{flex:none;min-height:36px;padding:0 12px;font-size:14px}.stabs button.on{background:var(--sand);color:#1a1a12;border-color:var(--sand)}
+#espCv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#admFab{position:fixed;z-index:70;width:52px;height:52px;border-radius:50%;padding:0;display:grid;place-items:center;color:#fff;border:2px solid rgba(255,255,255,.7);background:radial-gradient(circle at 35% 30%,#ff8a3d,#b8321a 70%);box-shadow:0 4px 14px rgba(0,0,0,.5),0 0 0 4px rgba(255,120,40,.18);touch-action:none;cursor:grab;opacity:.92}
+#admFab.hide{display:none}
+#admMenu{position:fixed;z-index:71;right:calc(10px + var(--safe-r));top:calc(10px + var(--safe-t));width:min(360px,92vw);max-height:calc(100vh - 20px - var(--safe-t) - var(--safe-b));display:flex;flex-direction:column;background:rgba(14,16,12,.95);border:1px solid rgba(255,150,70,.5);border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.6);touch-action:pan-y;font-size:14px}
+#admMenu.hide{display:none}
+.admHd{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}.admHd b{font-family:Teko,sans-serif;font-size:24px;letter-spacing:1px;color:#ff9b5a;flex:1}
+.admX{min-height:34px;width:38px;padding:0}
+.admTabs{display:flex;gap:4px;padding:8px 10px 4px;overflow-x:auto}.admTabs button{min-height:32px;padding:0 10px;font-size:13px;flex:none}.admTabs button.on{background:#ff8a3d;color:#1a1208;border-color:#ff8a3d}
+.admBody{overflow-y:auto;padding:4px 12px 12px}
+.admRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.admRow input[type=range]{width:46%}.admRow output{color:#ff9b5a;margin-left:4px}
+.admRow .seg{display:flex;gap:3px}.admRow .seg button{min-height:30px;padding:0 8px;font-size:12px}
+.admAct{width:100%;margin-top:8px;min-height:40px;background:linear-gradient(180deg,#3a3f30,#262a20)}
+.sw{position:relative;display:inline-block;width:42px;height:24px;flex:none}.sw input{opacity:0;position:absolute;inset:0;margin:0;width:100%;height:100%;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:12px;background:#3a3d36;transition:.15s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#ddd;transition:.15s}
+.sw input:checked+i{background:#ff8a3d}.sw input:checked+i::after{left:21px;background:#fff}
+
 </style>
 <div id="touch" class="hide">
   <div id="joy"><div id="joyB"><div id="joyK"></div></div></div>
@@ -411,7 +441,7 @@ import * as SkeletonUtils from './lib/utils/SkeletonUtils.js';
 import { mergeVertices } from './lib/utils/BufferGeometryUtils.js';
 import { Sky } from './lib/objects/Sky.js';
 window.THREE = Object.assign({}, T, { GLTFLoader, SkeletonUtils, Sky, mergeVertices });
-import('./js/game.js?v=1796491347').catch(e => { document.getElementById('bootMsg').textContent = 'Oyun yüklenemedi: ' + e.message; console.error(e); });
+import('./js/game.js?v=1796570247').catch(e => { document.getElementById('bootMsg').textContent = 'Oyun yüklenemedi: ' + e.message; console.error(e); });
 </script>
 </body>
 </html>
